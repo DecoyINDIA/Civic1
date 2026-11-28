@@ -17,7 +17,7 @@ assert.ok(citizenHtml.includes("not affiliated with any government agency"), "In
 assert.ok(citizenHtml.includes("112") && citizenHtml.includes("108") && citizenHtml.includes("1912"), "Verified emergency helplines required");
 
 // 3. Multilingual support (English, Hindi, Odia)
-for (const locale of ["en", "hi", "or"]) {
+for (const locale of ["en", "hi", "or", "bn", "ta", "te", "mr"]) {
   const bundle = JSON.parse(fs.readFileSync(path.join(root, `packages/localization/${locale}.json`), "utf8"));
   assert.equal(bundle.locale, locale);
   assert.ok(bundle.nav.home && bundle.nav.explore && bundle.nav.report && bundle.nav.my_reports && bundle.nav.profile);

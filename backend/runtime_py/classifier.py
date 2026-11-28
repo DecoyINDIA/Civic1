@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
+from .localization import normalize_transliterated_text
 
 DATA_DIR = Path(__file__).resolve().parents[2] / "datasets"
 
@@ -49,7 +50,8 @@ class HybridGrievanceClassifier:
         return redacted, indicators
 
     def classify(self, text: str, language: str = "en") -> Dict[str, Any]:
-        lower = text.lower()
+        translit = normalize_transliterated_text(text)
+        lower = translit["normalized_for_matching"].lower()
         best_cat = "other"
         best_sub = "general_other"
         best_vis = "private"
@@ -98,5 +100,7 @@ class HybridGrievanceClassifier:
             "needs_clarification": confidence < 0.60,
             "suggested_description": structured_draft,
             "original_language": language,
+            "original_text_preserved": text,
+            "transliteration": translit,
             "engine_mode": "deterministic_rules_v1",
         }

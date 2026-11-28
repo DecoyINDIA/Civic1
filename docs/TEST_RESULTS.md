@@ -1,6 +1,6 @@
-# Automated Test Execution Evidence (2026-11-28 — Sprint 3 Complete)
+# Automated Test Execution Evidence (2026-11-28 — Sprint 4 Complete)
 
-## 1. Python Full Suite (Unit, Integration, 20-Case Bhubaneswar Routing, E2E, Security, Load, Disaster Recovery, OpenAPI Parity)
+## 1. Python Full Suite
 ```bash
 python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
@@ -30,14 +30,17 @@ test_staleness_detector_flags_old_records (unit.test_operations_outbox_and_stale
 test_all_21_mandated_states_exist (unit.test_state_machine.TestGrievanceStateMachine.test_all_21_mandated_states_exist) ... ok
 test_illegal_jump_rejected (unit.test_state_machine.TestGrievanceStateMachine.test_illegal_jump_rejected) ... ok
 test_valid_lifecycle_and_official_reference_requirement (unit.test_state_machine.TestGrievanceStateMachine.test_valid_lifecycle_and_official_reference_requirement) ... ok
+test_observability_prometheus_and_ai_cost_cap_fallback (unit.test_transliteration_packets_and_observability.TestSprint4Capabilities.test_observability_prometheus_and_ai_cost_cap_fallback) ... ok
+test_odia_roman_and_hinglish_transliteration_classification (unit.test_transliteration_packets_and_observability.TestSprint4Capabilities.test_odia_roman_and_hinglish_transliteration_classification) ... ok
+test_official_submission_and_escalation_packets (unit.test_transliteration_packets_and_observability.TestSprint4Capabilities.test_official_submission_and_escalation_packets) ... ok
 
 ----------------------------------------------------------------------
-Ran 25 tests in 1.099s
+Ran 28 tests in 1.604s
 
 OK
 ```
 
-## 2. Node.js Web Accessibility & Multilingual Suite
+## 2. Node.js Accessibility & 7-Language Localization Suite
 ```bash
 node tests/web/test_web_assets.mjs
 ```
