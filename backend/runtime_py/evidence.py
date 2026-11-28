@@ -12,6 +12,29 @@ class EvidenceValidationError(ValueError):
     pass
 
 
+def _verify_magic_bytes(mime_type: str, raw_bytes: bytes) -> None:
+    if mime_type == "image/jpeg":
+        valid = raw_bytes.startswith(b"\xff\xd8\xff")
+    elif mime_type == "image/png":
+        valid = raw_bytes.startswith(b"\x89PNG\r\n\x1a\n")
+    elif mime_type == "image/webp":
+        valid = len(raw_bytes) >= 12 and raw_bytes[:4] == b"RIFF" and raw_bytes[8:12] == b"WEBP"
+    elif mime_type == "application/pdf":
+        valid = raw_bytes.startswith(b"%PDF-")
+        if valid:
+            lowered = raw_bytes.lower()
+            if any(tok in lowered for tok in (b"/javascript", b"/js ", b"/launch", b"/embeddedfile")):
+                raise EvidenceValidationError("PDF contains prohibited active script or embedded executable content.")
+    elif mime_type == "audio/mpeg":
+        valid = raw_bytes.startswith(b"ID3") or (len(raw_bytes) >= 2 and raw_bytes[0] == 0xFF and (raw_bytes[1] & 0xE0) == 0xE0)
+    elif mime_type == "audio/wav":
+        valid = len(raw_bytes) >= 12 and raw_bytes[:4] == b"RIFF" and raw_bytes[8:12] == b"WAVE"
+    else:
+        valid = False
+    if not valid:
+        raise EvidenceValidationError(f"File signature does not match declared MIME type: {mime_type}")
+
+
 def validate_and_sanitize_evidence(
     *,
     filename: str,
@@ -25,6 +48,7 @@ def validate_and_sanitize_evidence(
     lower_name = filename.lower()
     if any(lower_name.endswith(ext) for ext in (".exe", ".sh", ".bat", ".js", ".php", ".apk")):
         raise EvidenceValidationError(f"Executable or script uploads are prohibited: {filename}")
+    _verify_magic_bytes(mime_type, raw_bytes)
 
     sha256_orig = hashlib.sha256(raw_bytes).hexdigest()
     exif_stripped = False
@@ -55,4 +79,5 @@ def validate_and_sanitize_evidence(
         "exif_stripped": exif_stripped,
         "pii_redaction_status": "automated_metadata_stripped_pending_visual_review",
         "malware_scan_status": "clean_static_signature_check",
+        "_sanitized_bytes": public_bytes,
     }

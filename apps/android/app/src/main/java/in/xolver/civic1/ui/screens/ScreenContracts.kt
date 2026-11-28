@@ -14,12 +14,30 @@ sealed interface Civic1UiState<out T> {
 data class ReportDraftState(
     val title: String = "",
     val description: String = "",
-    val latitude: Double? = null,
-    val longitude: Double? = null,
+    val latitude: Double? = 20.2961,
+    val longitude: Double? = 85.8245,
+    val addressHint: String = "",
+    val visibility: String = "public",
     val suggestedCategory: String? = null,
+    val suggestedSubcategory: String? = null,
     val suggestedAuthorityName: String? = null,
     val capabilityLevel: String? = null,
+    val uncertaintyDisclosure: String? = null,
     val isEmergency: Boolean = false,
     val emergencyHelplines: String? = null,
+    val hasSensitiveInfoWarning: Boolean = false,
     val citizenConfirmedSubmission: Boolean = false,
+    val isSubmitting: Boolean = false,
+    val lastSubmissionMessage: String? = null,
+)
+
+data class PublicIssueItem(
+    val id: String,
+    val civic1Code: String,
+    val title: String,
+    val categoryId: String,
+    val redactedSummary: String,
+    val approximateArea: String,
+    val status: String,
+    val confirmationCount: Int,
 )

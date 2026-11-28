@@ -54,8 +54,11 @@ def ensure_extended_tables(conn):
             uploader_user_id TEXT NOT NULL,
             filename TEXT NOT NULL,
             mime_type TEXT NOT NULL,
+            size_bytes INTEGER,
             sha256_hash TEXT NOT NULL,
+            public_sha256_hash TEXT,
             exif_stripped INTEGER NOT NULL,
+            content_blob BLOB,
             created_at TEXT NOT NULL
         );
     """)

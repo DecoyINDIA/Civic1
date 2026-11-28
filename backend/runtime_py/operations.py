@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hashlib
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -86,7 +87,7 @@ def evaluate_escalation_options(authority: Dict[str, Any], days_since_submission
 
 def backup_sqlite_db(source_path: Path, backup_path: Path) -> str:
     backup_path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(str(source_path)) as src, sqlite3.connect(str(backup_path)) as dst:
+    with closing(sqlite3.connect(str(source_path))) as src, closing(sqlite3.connect(str(backup_path))) as dst:
         src.backup(dst)
     return hashlib.sha256(backup_path.read_bytes()).hexdigest()
 
@@ -96,6 +97,6 @@ def restore_sqlite_db(backup_path: Path, target_path: Path, expected_sha256: str
     if actual != expected_sha256:
         raise ValueError("Backup integrity check failed: SHA-256 mismatch.")
     target_path.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(str(backup_path)) as src, sqlite3.connect(str(target_path)) as dst:
+    with closing(sqlite3.connect(str(backup_path))) as src, closing(sqlite3.connect(str(target_path))) as dst:
         src.backup(dst)
     return True

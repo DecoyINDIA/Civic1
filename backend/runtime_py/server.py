@@ -2,6 +2,7 @@
 from __future__ import annotations
 import base64
 import json
+import os
 import uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -28,15 +29,23 @@ def create_server(
 ) -> HTTPServer:
     db = store or Civic1Store(":memory:")
     ensure_extended_tables(db.conn)
-    auth = AuthService()
+    auth = AuthService(is_user_active=db.is_user_active)
     limiter = SlidingWindowRateLimiter(max_requests=rate_limit_max, window_seconds=60)
+    allowed_origins = {
+        o.strip()
+        for o in os.environ.get("CIVIC1_CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+        if o.strip()
+    }
 
     class Handler(BaseHTTPRequestHandler):
         def _send(self, code: int, payload: dict):
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            origin = self.headers.get("Origin")
+            if origin and origin in allowed_origins:
+                self.send_header("Access-Control-Allow-Origin", origin)
+                self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, OPTIONS")
             self.send_header("Content-Length", str(len(body)))
@@ -96,6 +105,14 @@ def create_server(
             if not claims:
                 return self._send(401, {"error": "unauthorized"})
 
+            if path == "/v1/profile":
+                row = db.conn.execute(
+                    "SELECT id, display_name, preferred_language, role, status, created_at FROM users WHERE id = ?",
+                    (claims["sub"],),
+                ).fetchone()
+                if not row:
+                    return self._send(404, {"error": "not_found"})
+                return self._send(200, {"user": dict(row)})
             if path == "/v1/grievances":
                 rows = db.conn.execute("SELECT * FROM grievances WHERE reporter_user_id = ? ORDER BY created_at DESC", (claims["sub"],)).fetchall()
                 return self._send(200, {"grievances": [dict(r) for r in rows]})
@@ -117,8 +134,8 @@ def create_server(
                     rows = db.conn.execute("SELECT * FROM moderation_cases ORDER BY created_at DESC").fetchall()
                     return self._send(200, {"cases": [dict(r) for r in rows]})
                 if path == "/v1/admin/audit-logs":
-                    rows = db.conn.execute("SELECT * FROM audit_events ORDER BY occurred_at DESC").fetchall()
-                    return self._send(200, {"audit_logs": [dict(r) for r in rows]})
+                    rows = [dict(r) for r in db.conn.execute("SELECT * FROM audit_events ORDER BY occurred_at DESC").fetchall()]
+                    return self._send(200, {"audit_logs": rows, "audit_events": rows})
                 if path == "/v1/admin/metrics":
                     total = db.conn.execute("SELECT COUNT(*) AS c FROM grievances").fetchone()["c"]
                     pub = db.conn.execute("SELECT COUNT(*) AS c FROM grievances WHERE visibility = 'public'").fetchone()["c"]
@@ -136,15 +153,25 @@ def create_server(
                 try:
                     return self._send(202, auth.request_otp(body["identifier"], body.get("channel", "phone_otp")))
                 except ValueError as e:
-                    return self._send(400, {"error": "invalid_request", "message": str(e)})
+                    code = 429 if "locked" in str(e).lower() else 400
+                    return self._send(code, {"error": "invalid_request", "message": str(e)})
             if path == "/v1/auth/otp/verify":
-                if not auth.verify_otp(body.get("identifier", ""), body.get("code", "")):
+                identifier = body.get("identifier", "")
+                if not auth.verify_otp(identifier, body.get("code", "")):
                     return self._send(401, {"error": "invalid_otp"})
                 role = body.get("role", "citizen")
                 # Never allow self-escalation to admin via public OTP endpoint unless pre-seeded
                 if role != "citizen":
                     role = "citizen"
-                user = db.create_user(body.get("display_name", "Citizen"), body.get("language", "en"), role=role)
+                try:
+                    user = db.get_or_create_user_by_identifier(
+                        identifier,
+                        body.get("display_name", "Citizen"),
+                        body.get("language", "en"),
+                        role=role,
+                    )
+                except PermissionError as e:
+                    return self._send(403, {"error": "account_deleted", "message": str(e)})
                 token = auth.issue_token(user["id"], user["role"])
                 return self._send(200, {"user": user, "access_token": token, "token_type": "Bearer"})
             if path == "/v1/classify":
@@ -164,6 +191,14 @@ def create_server(
             if not claims:
                 return self._send(401, {"error": "unauthorized"})
 
+            if path == "/v1/profile":
+                row = db.conn.execute(
+                    "SELECT id, display_name, preferred_language, role, status, created_at FROM users WHERE id = ?",
+                    (claims["sub"],),
+                ).fetchone()
+                if not row:
+                    return self._send(404, {"error": "not_found"})
+                return self._send(200, {"user": dict(row)})
             if path == "/v1/grievances":
                 created = db.create_grievance(
                     reporter_user_id=claims["sub"],
@@ -204,13 +239,31 @@ def create_server(
                     return self._send(400, {"error": str(e)})
             if path.startswith("/v1/grievances/") and path.endswith("/evidence"):
                 gid = path.split("/")[3]
+                row = db.conn.execute("SELECT reporter_user_id FROM grievances WHERE id = ?", (gid,)).fetchone()
+                if not row:
+                    return self._send(404, {"error": "not_found", "message": "Grievance not found."})
+                if row["reporter_user_id"] != claims["sub"]:
+                    return self._send(403, {"error": "forbidden", "message": "Only the reporting citizen may attach evidence."})
                 try:
                     raw = base64.b64decode(body["content_base64"])
                     meta = validate_and_sanitize_evidence(filename=body["filename"], mime_type=body["mime_type"], raw_bytes=raw)
+                    sanitized_bytes = meta.pop("_sanitized_bytes")
                     eid = str(uuid.uuid4())
                     db.conn.execute(
-                        "INSERT INTO evidence_records (id, grievance_id, uploader_user_id, filename, mime_type, sha256_hash, exif_stripped, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                        (eid, gid, claims["sub"], meta["filename"], meta["mime_type"], meta["sha256_hash"], 1 if meta["exif_stripped"] else 0, datetime.now(timezone.utc).isoformat()),
+                        "INSERT INTO evidence_records (id, grievance_id, uploader_user_id, filename, mime_type, size_bytes, sha256_hash, public_sha256_hash, exif_stripped, content_blob, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        (
+                            eid,
+                            gid,
+                            claims["sub"],
+                            meta["filename"],
+                            meta["mime_type"],
+                            meta["size_bytes"],
+                            meta["sha256_hash"],
+                            meta["public_sha256_hash"],
+                            1 if meta["exif_stripped"] else 0,
+                            sanitized_bytes,
+                            datetime.now(timezone.utc).isoformat(),
+                        ),
                     )
                     db.conn.commit()
                     return self._send(201, {"evidence_id": eid, **meta})
@@ -232,6 +285,37 @@ def create_server(
                 return self._send(200, db.export_user_data(claims["sub"]))
             if path == "/v1/profile/delete":
                 return self._send(202, db.delete_user_account(claims["sub"]))
+            return self._send(404, {"error": "not_found"})
+
+        def do_PATCH(self):
+            if not self._check_rate_limit():
+                return
+            path = urlparse(self.path).path
+            claims = self._claims()
+            if not claims:
+                return self._send(401, {"error": "unauthorized"})
+            if path == "/v1/profile":
+                body = self._json_body()
+                row = db.conn.execute(
+                    "SELECT id, display_name, preferred_language FROM users WHERE id = ?",
+                    (claims["sub"],),
+                ).fetchone()
+                if not row:
+                    return self._send(404, {"error": "not_found"})
+                display_name = body.get("display_name", row["display_name"])
+                preferred_language = body.get("preferred_language", body.get("language", row["preferred_language"]))
+                if preferred_language not in {"en", "hi", "or"}:
+                    return self._send(400, {"error": "invalid_language", "message": "Supported languages: en, hi, or."})
+                db.conn.execute(
+                    "UPDATE users SET display_name = ?, preferred_language = ? WHERE id = ?",
+                    (display_name, preferred_language, claims["sub"]),
+                )
+                db.conn.commit()
+                updated = db.conn.execute(
+                    "SELECT id, display_name, preferred_language, role, status, created_at FROM users WHERE id = ?",
+                    (claims["sub"],),
+                ).fetchone()
+                return self._send(200, {"user": dict(updated)})
             return self._send(404, {"error": "not_found"})
 
     srv = HTTPServer((host, port), Handler)

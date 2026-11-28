@@ -4,10 +4,10 @@
 - **Status:** Accepted
 - **Decision:** Adopt a modular monolith in `backend/` with explicit domain boundaries (`domain`, `api`, `integrations`, `workers`) backed by PostgreSQL 16 + PostGIS and PostgreSQL-backed transactional outbox jobs, avoiding premature microservices.
 
-## ADR-002: Zero-Dependency Python 3 Executable Reference Runtime for Offline Verification
-- **Status:** Accepted (Environmental Adaptation)
-- **Context:** The build sandbox has `python3 3.11.2`, `node 18.20.4`, `git 2.39.5`, and `openjdk 17.0.21` installed, while `rustc`, `cargo`, `gradle`, `javac`, `ANDROID_SDK`, `docker`, `psql`, and outbound internet/package installation are disabled.
-- **Decision:** Maintain the canonical Rust/Axum, Kotlin/Compose Android, and Next.js Web/Admin source workspaces AND implement a 100% deterministic, zero-dependency Python 3 reference runtime (`backend/runtime_py/`) + full automated test suites (`tests/`) so every critical domain rule (21-state machine, hybrid classifier, Bhubaneswar >=95% routing benchmark, public/private isolation, PII redaction, emergency handling, adapter idempotency, and HTTP API) is genuinely executed and verified right now without fabricating Rust/Android build results.
+## ADR-002: Dual-Track Rust Canonical Backend + Python 3 Reference Runtime for Deterministic Verification
+- **Status:** Accepted
+- **Context:** Rapid deterministic verification of domain rules, DPDP redaction, security controls, and Bhubaneswar routing benchmarks benefits from a lightweight executable reference runtime (`backend/runtime_py/`) alongside the canonical Rust/Axum modular monolith (`backend/`).
+- **Decision:** Maintain and test both `backend/runtime_py/` (31 `pytest` tests) and the canonical Rust workspace (`backend/domain`, `backend/integrations`, `backend/workers`, `backend/api` — 9 `cargo test` tests, 0 `clippy` warnings), keeping both aligned with `packages/contracts/openapi.yaml`. Note that `backend/api` currently uses an in-memory `RwLock<Store>` pending live PostgreSQL/PostGIS (`SQLx`) wiring in staging.
 
 ## ADR-003: Honest Government Capability Levels (Zero Fabricated Level-A APIs)
 - **Status:** Accepted

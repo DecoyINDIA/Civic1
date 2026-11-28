@@ -36,3 +36,6 @@ secrets/
 .idea/
 .vscode/
 *.swp
+local.properties
+*.tsbuildinfo
+next-env.d.ts

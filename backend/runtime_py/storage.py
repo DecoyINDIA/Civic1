@@ -23,13 +23,16 @@ class Civic1Store:
         self.classifier = HybridGrievanceClassifier()
         self.router = JurisdictionResolutionEngine()
         self.adapter = GovernmentSubmissionAdapter()
-        self._seen_idempotency: set[str] = set()
         self._init_schema()
+        self._seen_idempotency: set[str] = {
+            r[0] for r in self.conn.execute("SELECT key FROM idempotency_keys").fetchall()
+        }
 
     def _init_schema(self):
         self.conn.executescript("""
             CREATE TABLE IF NOT EXISTS users (
                 id TEXT PRIMARY KEY,
+                identifier TEXT UNIQUE,
                 display_name TEXT,
                 preferred_language TEXT NOT NULL DEFAULT 'en',
                 role TEXT NOT NULL DEFAULT 'citizen',
@@ -94,18 +97,44 @@ class Civic1Store:
                 resource_id TEXT NOT NULL,
                 occurred_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS idempotency_keys (
+                key TEXT PRIMARY KEY,
+                grievance_id TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
         """)
         self.conn.commit()
 
-    def create_user(self, display_name: str, preferred_language: str = "en", role: str = "citizen") -> Dict[str, Any]:
+    def create_user(self, display_name: str, preferred_language: str = "en", role: str = "citizen", identifier: Optional[str] = None) -> Dict[str, Any]:
         uid = str(uuid.uuid4())
         now = datetime.now(timezone.utc).isoformat()
         self.conn.execute(
-            "INSERT INTO users (id, display_name, preferred_language, role, status, created_at) VALUES (?, ?, ?, ?, 'active', ?)",
-            (uid, display_name, preferred_language, role, now),
+            "INSERT INTO users (id, identifier, display_name, preferred_language, role, status, created_at) VALUES (?, ?, ?, ?, ?, 'active', ?)",
+            (uid, identifier, display_name, preferred_language, role, now),
         )
         self.conn.commit()
         return {"id": uid, "display_name": display_name, "preferred_language": preferred_language, "role": role, "status": "active"}
+
+    def get_or_create_user_by_identifier(
+        self,
+        identifier: str,
+        display_name: str = "Citizen",
+        preferred_language: str = "en",
+        role: str = "citizen",
+    ) -> Dict[str, Any]:
+        row = self.conn.execute(
+            "SELECT id, display_name, preferred_language, role, status FROM users WHERE identifier = ?",
+            (identifier,),
+        ).fetchone()
+        if row:
+            if row["status"] != "active":
+                raise PermissionError("User account is deleted or inactive.")
+            return dict(row)
+        return self.create_user(display_name, preferred_language=preferred_language, role=role, identifier=identifier)
+
+    def is_user_active(self, user_id: str) -> bool:
+        row = self.conn.execute("SELECT status FROM users WHERE id = ?", (user_id,)).fetchone()
+        return bool(row and row["status"] == "active")
 
     def record_consent(self, user_id: str, purpose: str, policy_version: str, granted: bool = True):
         self.conn.execute(
@@ -212,6 +241,10 @@ class Civic1Store:
         self._save_event(grievance_id, ev_final)
 
         self.conn.execute(
+            "INSERT OR IGNORE INTO idempotency_keys (key, grievance_id, created_at) VALUES (?, ?, ?)",
+            (idempotency_key, grievance_id, datetime.now(timezone.utc).isoformat()),
+        )
+        self.conn.execute(
             "UPDATE grievances SET internal_status = ?, citizen_confirmed_at = ? WHERE id = ?",
             (final_status.value, datetime.now(timezone.utc).isoformat(), grievance_id),
         )
@@ -255,8 +288,30 @@ class Civic1Store:
         return {"user": user, "consents": consents, "grievances": grievances}
 
     def delete_user_account(self, user_id: str) -> Dict[str, Any]:
-        self.conn.execute("UPDATE users SET display_name = '[DELETED]', status = 'deleted' WHERE id = ?", (user_id,))
+        self.conn.execute(
+            "UPDATE users SET display_name = '[DELETED]', identifier = NULL, status = 'deleted' WHERE id = ?",
+            (user_id,),
+        )
         self.conn.execute("DELETE FROM consent_records WHERE user_id = ?", (user_id,))
+        self.conn.execute(
+            """UPDATE grievances
+               SET title = '[REDACTED]',
+                   original_description = '[REDACTED_DPDP_DELETED]',
+                   public_redacted_description = '[REDACTED_DPDP_DELETED]',
+                   latitude = ROUND(latitude, 2),
+                   longitude = ROUND(longitude, 2),
+                   public_latitude = CASE WHEN public_latitude IS NOT NULL THEN ROUND(public_latitude, 2) ELSE NULL END,
+                   public_longitude = CASE WHEN public_longitude IS NOT NULL THEN ROUND(public_longitude, 2) ELSE NULL END
+               WHERE reporter_user_id = ?""",
+            (user_id,),
+        )
+        try:
+            self.conn.execute(
+                "UPDATE evidence_records SET filename = '[REDACTED]', content_blob = NULL WHERE uploader_user_id = ?",
+                (user_id,),
+            )
+        except sqlite3.OperationalError:
+            pass
         self._audit(user_id, "citizen", "dpdp_account_deletion", "user", user_id)
         self.conn.commit()
         return {"user_id": user_id, "status": "deleted"}

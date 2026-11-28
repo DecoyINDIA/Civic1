@@ -1,49 +1,45 @@
-# Automated Test Execution Evidence (2026-11-28 — Sprint 4 Complete)
+# Automated Test Execution Evidence (2026-11-28 — Multi-Agent Verification)
 
-## 1. Python Full Suite
+## 1. Python Reference Runtime & Security/E2E Suite
 ```bash
-python3 -m unittest discover -s tests -p "test_*.py" -v
+uv run --with-requirements requirements.txt pytest tests -v --tb=short
 ```
-```text
-test_duplicate_detection_for_public_issues_only (contract.test_adapters_and_api.TestAdaptersDuplicatesAndHttpApi.test_duplicate_detection_for_public_issues_only) ... ok
-test_http_api_server_endpoints (contract.test_adapters_and_api.TestAdaptersDuplicatesAndHttpApi.test_http_api_server_endpoints) ... ok
-test_idempotency_and_honest_submission_status (contract.test_adapters_and_api.TestAdaptersDuplicatesAndHttpApi.test_idempotency_and_honest_submission_status) ... ok
-test_all_authorities_have_verified_http_sources (contract.test_openapi_parity.TestOpenApiAndDatasetIntegrity.test_all_authorities_have_verified_http_sources) ... ok
-test_openapi_core_paths_implemented_in_server (contract.test_openapi_parity.TestOpenApiAndDatasetIntegrity.test_openapi_core_paths_implemented_in_server) ... ok
-test_end_to_end_citizen_flow_evidence_exif_community_and_admin_rbac (e2e.test_full_citizen_and_admin_lifecycle.TestFullCitizenAndAdminLifecycle.test_end_to_end_citizen_flow_evidence_exif_community_and_admin_rbac) ... ok
-test_out_of_pilot_region_discloses_unsupported_coverage (integration.test_jurisdiction_routing_benchmark.TestJurisdictionRoutingBenchmark.test_out_of_pilot_region_discloses_unsupported_coverage) ... ok
-test_pilot_benchmark_meets_95_percent_gate_g3 (integration.test_jurisdiction_routing_benchmark.TestJurisdictionRoutingBenchmark.test_pilot_benchmark_meets_95_percent_gate_g3) ... ok
-test_non_ai_api_p95_under_500ms_local_load (performance.test_api_latency_and_load.TestApiLatencyGateG7.test_non_ai_api_p95_under_500ms_local_load) ... ok
-test_backup_wipe_and_verified_restore_preserves_grievances (recovery.test_backup_and_restore.TestDisasterRecoveryBackupRestore.test_backup_wipe_and_verified_restore_preserves_grievances) ... ok
-test_expired_and_tampered_tokens_rejected (security.test_critical_failure_scenarios.TestCriticalFailureScenarios.test_expired_and_tampered_tokens_rejected) ... ok
-test_rate_limiting_returns_429 (security.test_critical_failure_scenarios.TestCriticalFailureScenarios.test_rate_limiting_returns_429) ... ok
-test_dpdp_data_export_and_account_deletion (security.test_privacy_and_isolation.TestPrivacyAndIsolation.test_dpdp_data_export_and_account_deletion) ... ok
-test_private_grievance_never_leaks_to_public_feed_or_other_users (security.test_privacy_and_isolation.TestPrivacyAndIsolation.test_private_grievance_never_leaks_to_public_feed_or_other_users) ... ok
-test_public_issue_redacts_pii_and_rounds_coordinates (security.test_privacy_and_isolation.TestPrivacyAndIsolation.test_public_issue_redacts_pii_and_rounds_coordinates) ... ok
-test_emergency_detection_for_live_wire (unit.test_classifier_and_safety.TestClassifierAndSafety.test_emergency_detection_for_live_wire) ... ok
-test_low_confidence_triggers_clarification (unit.test_classifier_and_safety.TestClassifierAndSafety.test_low_confidence_triggers_clarification) ... ok
-test_multilingual_classification (unit.test_classifier_and_safety.TestClassifierAndSafety.test_multilingual_classification) ... ok
-test_pii_detection_and_redaction (unit.test_classifier_and_safety.TestClassifierAndSafety.test_pii_detection_and_redaction) ... ok
-test_escalation_guidance_never_fabricates_guarantees (unit.test_operations_outbox_and_staleness.TestOperationsReliability.test_escalation_guidance_never_fabricates_guarantees) ... ok
-test_outbox_bounded_retries_and_circuit_breaker (unit.test_operations_outbox_and_staleness.TestOperationsReliability.test_outbox_bounded_retries_and_circuit_breaker) ... ok
-test_staleness_detector_flags_old_records (unit.test_operations_outbox_and_staleness.TestOperationsReliability.test_staleness_detector_flags_old_records) ... ok
-test_all_21_mandated_states_exist (unit.test_state_machine.TestGrievanceStateMachine.test_all_21_mandated_states_exist) ... ok
-test_illegal_jump_rejected (unit.test_state_machine.TestGrievanceStateMachine.test_illegal_jump_rejected) ... ok
-test_valid_lifecycle_and_official_reference_requirement (unit.test_state_machine.TestGrievanceStateMachine.test_valid_lifecycle_and_official_reference_requirement) ... ok
-test_observability_prometheus_and_ai_cost_cap_fallback (unit.test_transliteration_packets_and_observability.TestSprint4Capabilities.test_observability_prometheus_and_ai_cost_cap_fallback) ... ok
-test_odia_roman_and_hinglish_transliteration_classification (unit.test_transliteration_packets_and_observability.TestSprint4Capabilities.test_odia_roman_and_hinglish_transliteration_classification) ... ok
-test_official_submission_and_escalation_packets (unit.test_transliteration_packets_and_observability.TestSprint4Capabilities.test_official_submission_and_escalation_packets) ... ok
+- **Result:** **31 passed, 0 failed** (verified in 3.00s–3.14s after final #27 edits).
+- **Breakdown:**
+  - `tests/unit/` (13 passed): 21-state machine, classifier, PII/emergency detection, transliteration, official submission/escalation packets, outbox retries & circuit breaker, staleness detector, Prometheus metrics & AI cost-cap fallback.
+  - `tests/contract/` (5 passed): OpenAPI 3.1 parity, verified HTTP authority sources, duplicate detection (public-only), HTTP API endpoints, idempotency & honest submission status.
+  - `tests/integration/` (2 passed): Bhubaneswar pilot routing benchmark (**20/20 = 100%**, >=95% Gate G3 target) & out-of-pilot region disclosure.
+  - `tests/security/` (8 passed): private grievance isolation, public PII redaction & ~150m coordinate rounding, DPDP export & account deletion (with grievance PII redaction & deleted-user token rejection), expired/tampered JWT rejection, 429 rate limiting, IDOR & magic-byte/PDF active-content evidence validation, production-mode auth & 5-attempt OTP lockout, SQLite idempotency persistence, and CORS allowlist.
+  - `tests/performance/` (1 passed): local non-AI API p95 latency < 500ms.
+  - `tests/recovery/` (1 passed): SQLite backup, wipe, and verified restore.
+  - `tests/e2e/` (1 passed): full citizen flow, Pillow EXIF stripping, community confirmation, and admin RBAC.
+- **Note:** Minor `DeprecationWarning` for `Image.Image.getdata` in `backend/runtime_py/evidence.py:62` (Pillow 14 deprecation).
 
-----------------------------------------------------------------------
-Ran 28 tests in 1.604s
+## 2. Rust Workspace (`backend/`)
+```cmd
+cd /d d:\XOLVER\Civic1\backend && cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
+```
+- **Result:** **9 passed, 0 failed**; `cargo clippy --workspace --all-targets -- -D warnings` exited 0 with **0 warnings, 0 errors**.
+- **Breakdown:**
+  - `civic1-domain`: **5 passed, 0 failed** (21-state machine, coordinate rounding, haversine/polyline distance, emergency/PII detection, transliteration, classifier, Bhubaneswar jurisdiction routing).
+  - `civic1-integrations`: **2 passed, 0 failed** (Level B/C/D/E adapters, explicit confirmation, idempotency, zero fabricated official IDs).
+  - `civic1-workers`: **1 passed, 0 failed** (`next_backoff_seconds`).
+  - `civic1-api`: **1 passed, 0 failed** (`tests::health_and_auth_and_grievance_lifecycle` covering health, CSPRNG `dev_test_otp`, 5-attempt OTP lockout `429`, grievance lifecycle, and `/evidence` `404`/`400`/`201`).
 
-OK
-```
+## 3. Citizen Web App, Admin Console & Accessibility/i18n (`apps/web/`, `apps/admin/`, `tests/web/`)
+- `node tests/web/test_web_assets.mjs`: exit 0 (`NODE_WEB_ACCESSIBILITY_AND_I18N_TESTS_PASSED=true`) — verifies DOM XSS mitigation, `.sr-only` CSS, `en`/`hi`/`or` `data-i18n` coverage, Next.js web/admin completeness, and OpenAPI routes.
+- `apps/web`: `npm run typecheck` (0 errors), `npm run lint` (`No ESLint warnings or errors`), `npm run build` (Next.js 15.5.29, **8/8 static pages**: `/`, `/_not-found`, `/explore`, `/my-reports`, `/profile`, `/report`).
+- `apps/admin`: `npm run typecheck` (0 errors), `npm run lint` (`No ESLint warnings or errors`), `npm run build` (Next.js 15.5.29, **4/4 static pages**: `/`, `/_not-found`).
 
-## 2. Node.js Accessibility & 7-Language Localization Suite
-```bash
-node tests/web/test_web_assets.mjs
+## 4. Native Android App (`apps/android/`)
+```cmd
+gradlew.bat test --console=plain
 ```
-```text
-NODE_WEB_ACCESSIBILITY_AND_I18N_TESTS_PASSED=true
-```
+- **Result:** **BUILD SUCCESSFUL** in 1m 26s (exit 0; Gradle 8.13, Java 21 `openjdk 21.0.11`).
+- **Breakdown:**
+  - `testDebugUnitTest`: **6 passed, 0 failed, 0 skipped** (`Civic1LocalizationTest`: 1, `ReportViewModelTest`: 5).
+  - `testReleaseUnitTest`: **6 passed, 0 failed, 0 skipped** (`Civic1LocalizationTest`: 1, `ReportViewModelTest`: 5).
+- **Scope Limitation:** Unit tests run on JVM; instrumented UI tests, TalkBack screen-reader verification, and physical mid-range Android cold-start (<3s) benchmarks have not been executed yet.
+
+## 5. Infrastructure Configuration (`infrastructure/`)
+- `docker compose -f infrastructure/docker-compose.yml config -q`: exit 0, 0 warnings.

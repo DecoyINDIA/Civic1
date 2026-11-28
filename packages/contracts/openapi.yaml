@@ -124,6 +124,20 @@ paths:
       responses:
         "200":
           description: Resolution verified or disputed
+  /grievances/{id}/evidence:
+    post:
+      summary: Upload EXIF-stripped image, PDF, or audio evidence for a grievance owned by the caller
+      responses:
+        "201":
+          description: Evidence stored and scanned
+        "403":
+          description: Forbidden access to another citizen's grievance
+  /notifications:
+    get:
+      summary: List authenticated citizen's privacy-safe status and escalation notifications
+      responses:
+        "200":
+          description: Citizen notifications
   /public/issues:
     get:
       summary: Public civic issue discovery feed (strictly excludes private grievances, approximates location)
@@ -162,6 +176,12 @@ paths:
       responses:
         "200":
           description: Audit events
+  /admin/metrics:
+    get:
+      summary: Retrieve platform operational, outbox, and SLA health metrics (Admin RBAC)
+      responses:
+        "200":
+          description: Admin operational metrics
 components:
   securitySchemes:
     bearerAuth:

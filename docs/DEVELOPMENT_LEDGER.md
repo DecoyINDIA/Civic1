@@ -1,15 +1,16 @@
 # Civic1 Persistent Development Ledger
 
 **Canonical Repository:** https://github.com/DecoyINDIA/Civic1 (`main`)
-**Last Updated:** 2026-11-28 (Continuation Sprint Complete)
-**Stopping Condition:** Conditions B & C (Every implementable offline work package is complete and verified; remaining work strictly requires internet/GitHub push, native Rust/Android/Docker toolchains, legal review, signing keys, and independent external reviewers.)
+**Last Updated:** 2026-11-28 (Multi-Agent Verification & Hardening Complete)
+**Stopping Condition:** Local engineering builds and automated test suites are verified across Python, Rust, Web/Admin, and Android JVM unit tests; remaining work requires live staging infrastructure (PostgreSQL/PostGIS, S3), physical Android device/TalkBack testing, external penetration testing, and Gate G10 legal/signing approvals.
 
-| WP ID | Work Package | Status | Verification Evidence | Remaining External Blocker |
+| WP ID | Work Package | Status | Verification Evidence | Remaining External / Staging Blocker |
 | :--- | :--- | :--- | :--- | :--- |
 | WP-00 | Phase 0 Official Portal & DPDP Research | **COMPLETED** | 10 verified Indian/Odisha/Bhubaneswar channels in `GOVERNMENT_INTEGRATION_MATRIX.md` | None |
-| WP-01 | Canonical Monorepo, Datasets, OpenAPI 3.1, 26-Table PostGIS Schema, CI/CD | **COMPLETED (Local `main`)** | Commit `521e106`; all JSON datasets & schemas validated | Push to `github.com/DecoyINDIA/Civic1` |
-| WP-02 | Full OpenAPI v1 Backend (Auth/JWT, RBAC, Rate Limit, Pillow EXIF Stripping, 21-State Machine, Router, Adapters, Map Clustering, Moderation, Notifications) | **COMPLETED & TESTED** | Commits `5992df3`, `e96469c`; **19/19 Python tests PASS** (incl. 20/20 routing, E2E, 429 rate limit, <500ms p95 load) | Compile canonical Rust workspace (`cargo test --workspace`) |
-| WP-03 | Native Android Kotlin/Compose/Room/WorkManager + en/hi/or Strings | **COMPLETED (Source)** | Commits `5992df3`, `d37c223` (`apps/android/`) | Android SDK 35 + Gradle + signing keystore for APK/AAB |
-| WP-04 | Interactive WCAG 2.2 AA Citizen Web App & RBAC Admin Console | **COMPLETED & TESTED** | Commit `d37c223`; Node.js accessibility & i18n suite PASS | `npm ci && npm run build` with registry access |
-| WP-05 | All 34 Mandated Documentation Deliverables | **COMPLETED** | Verified 34/34 docs present and synchronized | Qualified Indian legal review (Gate G10) |
-| WP-06 | Independent Multi-Agent / External Review (Gate G11) | **PENDING EXTERNAL** | Automated self-audit passed; no independent review fabricated | External reviewers (Agents B–E) |
+| WP-01 | Canonical Monorepo, Datasets, OpenAPI 3.1, 26-Table PostGIS Schema, CI/CD | **COMPLETED** | All JSON datasets, OpenAPI 3.1 contract, and `docker-compose.yml` validated (`config -q` exit 0) | Live staging Postgres/PostGIS deployment |
+| WP-02 | Python Reference Runtime & Security/DPDP Hardening (`backend/runtime_py/`) | **COMPLETED & TESTED** | `pytest tests -q`: **31/31 passed** (incl. 20/20 routing, IDOR/magic-byte, 5-attempt OTP lockout, DPDP grievance redaction, SQLite idempotency, recovery, e2e) | Staging Postgres/S3 infrastructure |
+| WP-02R | Canonical Rust/Axum Workspace (`backend/domain`, `integrations`, `workers`, `api`) | **COMPLETED & TESTED** | `cargo test --workspace`: **9/9 passed**; `cargo clippy --workspace --all-targets -- -D warnings`: 0 warnings; CSPRNG OTP, lockout, `/evidence` implemented | Wire `backend/api` from in-memory `RwLock<Store>` to live SQLx/PostgreSQL pool |
+| WP-03 | Native Android Kotlin/Compose/Room/WorkManager + `en`/`hi`/`or` (`apps/android/`) | **COMPLETED & UNIT-TESTED** | `gradlew.bat test --console=plain`: **BUILD SUCCESSFUL** (`testDebugUnitTest` 6/6, `testReleaseUnitTest` 6/6) | Android emulator/device instrumented & TalkBack tests + Play release keystore |
+| WP-04 | Next.js Citizen Web App (5-tab WCAG 2.2 AA) & RBAC Admin Console (`apps/web/`, `apps/admin/`) | **COMPLETED & TESTED** | `node tests/web/test_web_assets.mjs` passed; `typecheck`, `lint`, and `build` passed (Web 8/8 pages, Admin 4/4 pages) | Staging deployment & native Odia/Hindi UX review |
+| WP-05 | Documentation & Decision/Test Synchronization (`docs/`, `CHANGELOG.md`) | **COMPLETED** | Synchronized with verified test outputs, G0–G11 statuses, and honest blockers | Qualified Indian legal review (Gate G10) |
+| WP-06 | Multi-Agent Swarm Verification & External Sign-Off (Gate G11) | **PARTIAL (Internal Swarm Complete)** | `qa-verifier` & `reviewer` verified all local builds/tests and security fixes | External human review (legal, pen-test, staging load, device UX) |

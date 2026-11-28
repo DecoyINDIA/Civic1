@@ -1,0 +1,136 @@
+:root {
+  --primary: #0f4c5c;
+  --primary-dark: #062a34;
+  --primary-container: #d2eef5;
+  --surface: #f4f7f9;
+  --card: #ffffff;
+  --text: #141c21;
+  --muted: #45535c;
+  --border: #d5dfe5;
+  --danger: #b00020;
+  --success: #1b6e3a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Noto Sans", system-ui, sans-serif;
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+.admin-header {
+  background: var(--primary-dark);
+  color: #ffffff;
+  padding: 16px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-main {
+  max-width: 1120px;
+  margin: 20px auto;
+  padding: 0 16px 48px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 16px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 10px;
+  border-bottom: 1px solid #e2e8ee;
+  font-size: 0.92rem;
+}
+
+th {
+  background: #eef4f7;
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--primary-container);
+  color: var(--primary-dark);
+}
+
+.badge.ok {
+  background: #dff5e6;
+  color: var(--success);
+}
+
+.badge.error {
+  background: #fdecea;
+  color: var(--danger);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  min-height: 48px;
+}
+
+.btn {
+  background: var(--primary);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.btn.secondary {
+  background: #eaeff2;
+  color: var(--text);
+}
+
+.controls-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.field {
+  flex: 1 1 240px;
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.field input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

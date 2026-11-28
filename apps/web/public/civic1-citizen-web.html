@@ -14,6 +14,7 @@
     body.high-contrast { --primary: #002B36; --surface: #FFFFFF; --text: #000000; --muted: #111111; --border: #000000; }
     body.large-text { --font-size: 19px; }
     * { box-sizing: border-box; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     body { margin: 0; font-family: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Oriya", system-ui, sans-serif; font-size: var(--font-size); background: var(--surface); color: var(--text); line-height: 1.5; }
     header { background: var(--primary); color: var(--on-primary); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
     .disclosure { background: var(--warn-bg); border-left: 4px solid var(--warn-border); padding: 10px 18px; font-size: 0.92rem; }
@@ -54,7 +55,7 @@
     </div>
   </header>
 
-  <div class="disclosure" role="note" id="independentDisclosure">
+  <div class="disclosure" role="note" id="independentDisclosure" data-i18n="independent_disclosure">
     <strong>Independent Platform:</strong> Civic1 is an independent citizen platform and is not affiliated with any government agency. Not an emergency service — call <strong>112</strong>, <strong>108</strong>, or <strong>1912</strong> for immediate danger.
   </div>
 
@@ -130,8 +131,8 @@
           <strong>Routing &amp; Privacy Preview:</strong> Start typing above to identify the responsible authority and submission channel.
         </div>
         <div style="display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn secondary" type="button" onclick="saveOfflineDraft()">Save Offline Draft</button>
-          <button class="btn" type="button" onclick="confirmAndSubmit()">Confirm &amp; Prepare Official Submission</button>
+          <button class="btn secondary" type="button" onclick="saveOfflineDraft()" data-i18n="save_draft">Save Offline Draft</button>
+          <button class="btn" type="button" onclick="confirmAndSubmit()" data-i18n="confirm_submit">Confirm &amp; Prepare Official Submission</button>
         </div>
       </div>
     </section>
@@ -162,18 +163,54 @@
   </main>
 
   <nav class="bottom" aria-label="Primary Citizen Navigation">
-    <button id="nav-home" class="active" type="button" onclick="switchTab('home')">Home</button>
-    <button id="nav-explore" type="button" onclick="switchTab('explore')">Explore</button>
-    <button id="nav-report" class="report-cta" type="button" onclick="switchTab('report')">Report</button>
-    <button id="nav-my_reports" type="button" onclick="switchTab('my_reports')">My Reports</button>
-    <button id="nav-profile" type="button" onclick="switchTab('profile')">Profile</button>
+    <button id="nav-home" class="active" type="button" onclick="switchTab('home')" data-i18n="nav_home">Home</button>
+    <button id="nav-explore" type="button" onclick="switchTab('explore')" data-i18n="nav_explore">Explore</button>
+    <button id="nav-report" class="report-cta" type="button" onclick="switchTab('report')" data-i18n="nav_report">Report</button>
+    <button id="nav-my_reports" type="button" onclick="switchTab('my_reports')" data-i18n="nav_my_reports">My Reports</button>
+    <button id="nav-profile" type="button" onclick="switchTab('profile')" data-i18n="nav_profile">Profile</button>
   </nav>
 
   <script>
     const I18N = {
-      en: { home_title: "One citizen. One app. The right authority.", home_sub: "Report potholes, garbage, broken streetlights, water leakage, or power hazards in Bhubaneswar without hunting for the right department.", report_issue: "Report an Issue" },
-      hi: { home_title: "एक नागरिक। एक ऐप। सही प्राधिकरण।", home_sub: "भुवनेश्वर में गड्ढे, कचरा, खराब स्ट्रीटलाइट, पानी के रिसाव या बिजली की समस्या की रिपोर्ट करें।", report_issue: "समस्या रिपोर्ट करें" },
-      or: { home_title: "ଜଣେ ନାଗରିକ। ଗୋଟିଏ ଆପ୍। ସଠିକ୍ କର୍ତ୍ତୃପକ୍ଷ।", home_sub: "ଭୁବନେଶ୍ୱରରେ ରାସ୍ତା ଗାତ, ଅଳିଆ, ଷ୍ଟ୍ରିଟ୍ ଲାଇଟ୍, ପାଣି ଲିକେଜ୍ କିମ୍ବା ବିଦ୍ୟୁତ୍ ସମସ୍ୟା ଅଭିଯୋଗ କରନ୍ତୁ।", report_issue: "ସମସ୍ୟା ଅଭିଯୋଗ କରନ୍ତୁ" }
+      en: {
+        home_title: "One citizen. One app. The right authority.",
+        home_sub: "Report potholes, garbage, broken streetlights, water leakage, or power hazards in Bhubaneswar without hunting for the right department.",
+        report_issue: "Report an Issue",
+        independent_disclosure: "Independent Platform: Civic1 is an independent citizen platform and is not affiliated with any government agency. Not an emergency service — call 112, 108, or 1912 for immediate danger.",
+        save_draft: "Save Offline Draft",
+        confirm_submit: "Confirm & Prepare Official Submission",
+        nav_home: "Home",
+        nav_explore: "Explore",
+        nav_report: "Report",
+        nav_my_reports: "My Reports",
+        nav_profile: "Profile"
+      },
+      hi: {
+        home_title: "एक नागरिक। एक ऐप। सही प्राधिकरण।",
+        home_sub: "भुवनेश्वर में गड्ढे, कचरा, खराब स्ट्रीटलाइट, पानी के रिसाव या बिजली की समस्या की रिपोर्ट करें।",
+        report_issue: "समस्या रिपोर्ट करें",
+        independent_disclosure: "स्वतंत्र मंच: Civic1 एक स्वतंत्र नागरिक मंच है और किसी भी सरकारी संस्था से संबद्ध नहीं है। आपातकालीन सेवा नहीं है — तत्काल खतरे के लिए 112, 108, या 1912 पर कॉल करें।",
+        save_draft: "ऑफ़लाइन ड्राफ्ट सहेजें",
+        confirm_submit: "पुष्टि करें और भेजें",
+        nav_home: "होम",
+        nav_explore: "खोजें",
+        nav_report: "रिपोर्ट करें",
+        nav_my_reports: "मेरी रिपोर्ट",
+        nav_profile: "प्रोफ़ाइल"
+      },
+      or: {
+        home_title: "ଜଣେ ନାଗରିକ। ଗୋଟିଏ ଆପ୍। ସଠିକ୍ କର୍ତ୍ତୃପକ୍ଷ।",
+        home_sub: "ଭୁବନେଶ୍ୱରରେ ରାସ୍ତା ଗାତ, ଅଳିଆ, ଷ୍ଟ୍ରିଟ୍ ଲାଇଟ୍, ପାଣି ଲିକେଜ୍ କିମ୍ବା ବିଦ୍ୟୁତ୍ ସମସ୍ୟା ଅଭିଯୋଗ କରନ୍ତୁ।",
+        report_issue: "ସମସ୍ୟା ଅଭିଯୋଗ କରନ୍ତୁ",
+        independent_disclosure: "ସ୍ୱାଧୀନ ମଞ୍ଚ: Civic1 ଏକ ସ୍ୱାଧୀନ ନାଗରିକ ମଞ୍ଚ ଏବଂ ଏହା କୌଣସି ସରକାରୀ ସଂସ୍ଥା ସହିତ ଜଡିତ ନୁହେଁ। ଜରୁରୀକାଳୀନ ସେବା ନୁହେଁ — 112, 108, କିମ୍ବା 1912 ରେ କଲ୍ କରନ୍ତୁ।",
+        save_draft: "ଅଫଲାଇନ୍ ଡ୍ରାଫ୍ଟ ସେଭ୍ କରନ୍ତୁ",
+        confirm_submit: "ନିଶ୍ଚିତ କରନ୍ତୁ ଏବଂ ପଠାନ୍ତୁ",
+        nav_home: "ହୋମ୍",
+        nav_explore: "ଖୋଜନ୍ତୁ",
+        nav_report: "ଅଭିଯୋଗ କରନ୍ତୁ",
+        nav_my_reports: "ମୋ ଅଭିଯୋଗ",
+        nav_profile: "ପ୍ରୋଫାଇଲ୍"
+      }
     };
     const STORAGE_KEY = "civic1_local_reports_v1";
 
@@ -210,15 +247,25 @@
       return { authority, level, cat, emergency, redacted };
     }
 
+    function appendLabeledLine(parent, label, value) {
+      const strong = document.createElement("strong");
+      strong.textContent = label;
+      parent.appendChild(strong);
+      parent.appendChild(document.createTextNode(" " + value));
+    }
+
     function analyzeLive() {
       const desc = document.getElementById("repDesc").value;
       const zone = document.getElementById("repZone").value;
       const res = classifyClient(desc, zone);
       document.getElementById("emergencyBanner").style.display = res.emergency ? "block" : "none";
-      document.getElementById("analysisBox").innerHTML =
-        `<strong>Probable Authority:</strong> ${res.authority}<br/>` +
-        `<strong>Submission Channel:</strong> ${res.level}<br/>` +
-        `<strong>Public Redacted Preview:</strong> ${res.redacted || "(empty)"}`;
+      const box = document.getElementById("analysisBox");
+      box.textContent = "";
+      appendLabeledLine(box, "Probable Authority:", res.authority);
+      box.appendChild(document.createElement("br"));
+      appendLabeledLine(box, "Submission Channel:", res.level);
+      box.appendChild(document.createElement("br"));
+      appendLabeledLine(box, "Public Redacted Preview:", res.redacted || "(empty)");
     }
 
     function saveOfflineDraft() {
@@ -250,15 +297,61 @@
       const cat = document.getElementById("filterCat").value;
       const items = loadReports().filter(r => r.visibility === "public" && (cat === "all" || r.cat === cat));
       const el = document.getElementById("publicFeed");
-      if (!items.length) { el.innerHTML = "<p>No public issues matching this filter yet. Create a public report to test community discovery.</p>"; return; }
-      el.innerHTML = items.map(i => `<div class="card"><span class="pill">Citizen Reported</span><span class="pill warn">${i.status}</span><h3>${i.title}</h3><p>${i.desc}</p><small>Authority: ${i.authority} · Confirmations: ${i.confirmations}</small></div>`).join("");
+      el.textContent = "";
+      if (!items.length) {
+        const p = document.createElement("p");
+        p.textContent = "No public issues matching this filter yet. Create a public report to test community discovery.";
+        el.appendChild(p);
+        return;
+      }
+      for (const i of items) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const pill1 = document.createElement("span");
+        pill1.className = "pill";
+        pill1.textContent = "Citizen Reported";
+        const pill2 = document.createElement("span");
+        pill2.className = "pill warn";
+        pill2.textContent = i.status;
+        const h3 = document.createElement("h3");
+        h3.textContent = i.title;
+        const p = document.createElement("p");
+        p.textContent = i.desc;
+        const small = document.createElement("small");
+        small.textContent = `Authority: ${i.authority} · Confirmations: ${i.confirmations}`;
+        card.append(pill1, pill2, h3, p, small);
+        el.appendChild(card);
+      }
     }
 
     function renderMyReports() {
       const items = loadReports();
       const el = document.getElementById("myReportsList");
-      if (!items.length) { el.innerHTML = "<p>No drafts or submitted grievances yet.</p>"; return; }
-      el.innerHTML = items.map(i => `<div class="card"><span class="pill ${i.visibility === 'private' ? 'private' : ''}">${i.visibility}</span><span class="pill warn">${i.status}</span><h3>${i.id}: ${i.title}</h3><p>${i.desc}</p><small>Authority: ${i.authority} (${i.level}) · Official Ref: ${i.official_ref || 'Pending authority acknowledgement'}</small></div>`).join("");
+      el.textContent = "";
+      if (!items.length) {
+        const p = document.createElement("p");
+        p.textContent = "No drafts or submitted grievances yet.";
+        el.appendChild(p);
+        return;
+      }
+      for (const i of items) {
+        const card = document.createElement("div");
+        card.className = "card";
+        const pill1 = document.createElement("span");
+        pill1.className = i.visibility === "private" ? "pill private" : "pill";
+        pill1.textContent = i.visibility;
+        const pill2 = document.createElement("span");
+        pill2.className = "pill warn";
+        pill2.textContent = i.status;
+        const h3 = document.createElement("h3");
+        h3.textContent = `${i.id}: ${i.title}`;
+        const p = document.createElement("p");
+        p.textContent = i.desc;
+        const small = document.createElement("small");
+        small.textContent = `Authority: ${i.authority} (${i.level}) · Official Ref: ${i.official_ref || "Pending authority acknowledgement"}`;
+        card.append(pill1, pill2, h3, p, small);
+        el.appendChild(card);
+      }
     }
 
     function exportLocalData() {
