@@ -1,0 +1,77 @@
+{
+  "version": "0.1.0-expansion-candidates",
+  "status": "pilot_candidate_pending_field_verification",
+  "note": "Verified official Odisha portals prepared for Phase 7 progressive expansion beyond Bhubaneswar. Not yet active in default pilot routing.",
+  "candidates": [
+    {
+      "id": "IN-OD-PDS-GRS",
+      "official_name": "Odisha Public Distribution System (PDS) Grievance Redressal System",
+      "state": "Odisha",
+      "coverage": "All 30 Odisha Districts",
+      "categories": [
+        "government_administration"
+      ],
+      "subcategories": [
+        "ration_distribution"
+      ],
+      "official_grievance_portal": "https://grs.pdsodisha.gov.in/",
+      "submission_capability_level": "C",
+      "verification_source": "https://grs.pdsodisha.gov.in/",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "pilot_candidate_pending_field_verification"
+    },
+    {
+      "id": "IN-OD-SBP-SMC",
+      "official_name": "Sambalpur Municipal Corporation (SMC)",
+      "state": "Odisha",
+      "district": "Sambalpur",
+      "categories": [
+        "municipal_services",
+        "roads_transport_infra"
+      ],
+      "official_grievance_portal": "https://sambalpurigrms.in/register-complaints",
+      "submission_capability_level": "C",
+      "verification_source": "https://sambalpurigrms.in/register-complaints",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "pilot_candidate_pending_field_verification"
+    },
+    {
+      "id": "IN-OD-CTC-CDA",
+      "official_name": "Cuttack Development Authority (CDA)",
+      "state": "Odisha",
+      "district": "Cuttack",
+      "categories": [
+        "municipal_services",
+        "government_administration"
+      ],
+      "official_grievance_portal": "https://cda-grievance.com/",
+      "verified_contacts": {
+        "phone": "0671-2312299",
+        "email": "cda.cuttack@ori.nic.in"
+      },
+      "submission_capability_level": "C",
+      "verification_source": "https://cda-grievance.com/",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "pilot_candidate_pending_field_verification"
+    },
+    {
+      "id": "IN-OD-WEST-TPWODL-GRF",
+      "official_name": "OERC Grievance Redressal Forum — TPWODL (Rourkela / Burla)",
+      "state": "Odisha",
+      "district": "Sundargarh / Sambalpur",
+      "categories": [
+        "electricity"
+      ],
+      "official_grievance_portal": "https://www.orierc.org/Grievance_Redressal_Forums_and_Ombudsman.aspx",
+      "verified_contacts": {
+        "rourkela_grf_phone": "0661-2400963",
+        "burla_grf_phone": "0663-2432839",
+        "ombudsman_bhubaneswar": "0674-2543825"
+      },
+      "submission_capability_level": "D",
+      "verification_source": "https://www.orierc.org/Grievance_Redressal_Forums_and_Ombudsman.aspx",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "pilot_candidate_pending_field_verification"
+    }
+  ]
+}
