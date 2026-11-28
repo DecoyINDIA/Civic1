@@ -1,0 +1,13 @@
+[package]
+name = "civic1-api"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+civic1-domain = { path = "../domain" }
+civic1-integrations = { path = "../integrations" }
+civic1-workers = { path = "../workers" }
+axum = "0.7"
+tokio = { version = "1.40", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

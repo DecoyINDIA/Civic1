@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Civic1 — Citizen Grievance Platform (Bhubaneswar Pilot)</title>
+  <style>
+    :root { --primary: #0F4C5C; --surface: #F8FAFB; --card: #FFFFFF; --text: #141C21; --muted: #45535C; --danger: #B00020; --ok: #1B6E3A; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Noto Sans", system-ui, sans-serif; background: var(--surface); color: var(--text); line-height: 1.5; }
+    header { background: var(--primary); color: #fff; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .banner { background: #FFF4E5; border-left: 4px solid #9A5B00; padding: 10px 16px; font-size: 0.9rem; }
+    main { max-width: 960px; margin: 20px auto; padding: 0 16px 80px; }
+    .card { background: var(--card); border: 1px solid #DCE3E8; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+    button, select, input, textarea { font: inherit; min-height: 48px; }
+    .btn { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 12px 20px; cursor: pointer; font-weight: 600; }
+    nav.bottom { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #DCE3E8; display: flex; justify-content: space-around; padding: 8px 0; }
+    nav.bottom button { background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div><strong>Civic1</strong> · Bhubaneswar, Odisha Pilot</div>
+    <div>
+      <label for="lang">Language:</label>
+      <select id="lang" aria-label="Select language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="or">ଓଡ଼ିଆ</option>
+      </select>
+    </div>
+  </header>
+  <div class="banner" role="note">
+    <strong>Independent Platform Disclosure:</strong> Civic1 (by Xolver) is an independent citizen platform and is not affiliated with any government agency. For emergencies, call <strong>112</strong> (Emergency), <strong>108</strong> (Ambulance), or <strong>1912</strong> (Electricity Hazard).
+  </div>
+  <main>
+    <section class="card" aria-labelledby="report-heading">
+      <h1 id="report-heading">Report an Infrastructure or Civic Issue</h1>
+      <p>Describe the issue in English, Hindi, or Odia. Civic1 identifies the probable authority (BMC, WATCO, TPCODL, NHAI, Odisha PWD, BDA, or Jana Sunani) and prepares a structured grievance for your confirmation.</p>
+      <label for="desc"><strong>Issue Description</strong></label><br />
+      <textarea id="desc" rows="3" style="width:100%; padding:10px; margin:8px 0;" placeholder="e.g., Large pothole near Jaydev Vihar flyover on NH-16"></textarea>
+      <button class="btn" type="button" onclick="alert('Connect to Civic1 API (/v1/classify & /v1/jurisdictions/resolve) to classify and route.')">Analyze &amp; Identify Authority</button>
+    </section>
+  </main>
+  <nav class="bottom" aria-label="Primary Navigation">
+    <button type="button">Home</button>
+    <button type="button">Explore</button>
+    <button type="button">Report</button>
+    <button type="button">My Reports</button>
+    <button type="button">Profile</button>
+  </nav>
+</body>
+</html>

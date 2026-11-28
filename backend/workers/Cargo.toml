@@ -1,0 +1,8 @@
+[package]
+name = "civic1-workers"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+civic1-domain = { path = "../domain" }
+civic1-integrations = { path = "../integrations" }
