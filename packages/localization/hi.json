@@ -1,0 +1,31 @@
+{
+  "locale": "hi",
+  "nav": {
+    "home": "होम",
+    "explore": "खोजें",
+    "report": "रिपोर्ट करें",
+    "my_reports": "मेरी रिपोर्ट",
+    "profile": "प्रोफ़ाइल"
+  },
+  "actions": {
+    "report_issue": "समस्या रिपोर्ट करें",
+    "confirm_submit": "पुष्टि करें और भेजें",
+    "save_draft": "ऑफ़लाइन ड्राफ्ट सहेजें",
+    "verify_resolution": "समाधान सत्यापित करें",
+    "confirm_issue": "समस्या की पुष्टि करें",
+    "follow": "फ़ॉलो करें"
+  },
+  "disclosures": {
+    "independent_platform": "Civic1 एक स्वतंत्र नागरिक मंच है और किसी भी सरकारी संस्था से संबद्ध नहीं है।",
+    "not_emergency": "Civic1 आपातकालीन सेवा नहीं है। तत्काल खतरे के लिए 112 (आपातकाल), 108 (एम्बुलेंस), या 1912 (बिजली खतरा) पर कॉल करें।",
+    "no_guarantee": "शिकायत दर्ज करना उपलब्ध माध्यमों से आपकी रिपोर्ट भेजने में सहायता करता है; Civic1 सरकारी कार्रवाई की गारंटी नहीं दे सकता।"
+  },
+  "trust_labels": {
+    "citizen_reported": "नागरिक द्वारा रिपोर्ट",
+    "community_confirmed": "समुदाय द्वारा पुष्ट",
+    "moderated": "मॉडरेटेड",
+    "officially_acknowledged": "आधिकारिक रूप से प्राप्त",
+    "authority_reported_resolution": "प्राधिकरण द्वारा समाधान सूचित",
+    "citizen_verified_resolution": "नागरिक द्वारा सत्यापित समाधान"
+  }
+}

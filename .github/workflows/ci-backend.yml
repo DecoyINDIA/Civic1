@@ -1,0 +1,19 @@
+name: Backend Rust Build & Test
+on: [push, pull_request]
+jobs:
+  rust-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Format check
+        working-directory: backend
+        run: cargo fmt --all -- --check
+      - name: Clippy lint
+        working-directory: backend
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Unit & integration tests
+        working-directory: backend
+        run: cargo test --workspace

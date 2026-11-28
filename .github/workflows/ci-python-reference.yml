@@ -1,0 +1,12 @@
+name: Civic1 Reference Runtime & Routing Verification
+on: [push, pull_request]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run full unit, integration, routing benchmark, security, and privacy tests
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v

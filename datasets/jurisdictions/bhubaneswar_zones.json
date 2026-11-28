@@ -1,0 +1,233 @@
+{
+  "version": "1.0.0",
+  "pilot_city": "Bhubaneswar",
+  "state": "Odisha",
+  "district": "Khordha",
+  "bmc_bounding_box": {
+    "min_lat": 20.195,
+    "max_lat": 20.38,
+    "min_lon": 85.755,
+    "max_lon": 85.915
+  },
+  "odisha_bounding_box": {
+    "min_lat": 17.78,
+    "max_lat": 22.57,
+    "min_lon": 81.37,
+    "max_lon": 87.53
+  },
+  "special_corridors": [
+    {
+      "id": "NH16_BHUBANESWAR",
+      "name": "National Highway 16 (NH-16) Bhubaneswar Stretch",
+      "owner_authority_id": "IN-NAT-NHAI",
+      "road_class": "national_highway",
+      "keywords": [
+        "nh-16",
+        "nh16",
+        "national highway 16",
+        "khandagiri flyover",
+        "baramunda flyover",
+        "jaydev vihar flyover",
+        "vani vihar square",
+        "rasulgarh flyover",
+        "pahala nh"
+      ],
+      "polyline_waypoints": [
+        [
+          20.2569,
+          85.7792
+        ],
+        [
+          20.2759,
+          85.7997
+        ],
+        [
+          20.2961,
+          85.8245
+        ],
+        [
+          20.2913,
+          85.8427
+        ],
+        [
+          20.294,
+          85.862
+        ],
+        [
+          20.321,
+          85.881
+        ]
+      ],
+      "corridor_buffer_meters": 120
+    },
+    {
+      "id": "PWD_ARTERIAL_BHUBANESWAR",
+      "name": "Odisha Works Department (PWD) Major Arterial Roads",
+      "owner_authority_id": "IN-OD-WORKS-PWD",
+      "road_class": "state_arterial",
+      "keywords": [
+        "janpath",
+        "sachivalaya marg",
+        "nandankanan road",
+        "bidyut marg",
+        "c.s. pur road",
+        "state highway",
+        "pwd road"
+      ],
+      "polyline_waypoints": [
+        [
+          20.268,
+          85.843
+        ],
+        [
+          20.285,
+          85.8435
+        ],
+        [
+          20.272,
+          85.833
+        ],
+        [
+          20.325,
+          85.819
+        ],
+        [
+          20.351,
+          85.825
+        ]
+      ],
+      "corridor_buffer_meters": 80
+    }
+  ],
+  "zones": [
+    {
+      "zone_id": "BMC-NORTH",
+      "name": "BMC North Zone",
+      "wards": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22
+      ],
+      "centroid": [
+        20.335,
+        85.825
+      ],
+      "localities": [
+        "Patia",
+        "Chandrasekharpur",
+        "Sailashree Vihar",
+        "Niladri Vihar",
+        "Damana",
+        "KIIT Square",
+        "Infocity"
+      ]
+    },
+    {
+      "zone_id": "BMC-SE",
+      "name": "BMC South-East Zone",
+      "wards": [
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
+      ],
+      "centroid": [
+        20.272,
+        85.848
+      ],
+      "localities": [
+        "Saheed Nagar",
+        "Satya Nagar",
+        "Unit-IX",
+        "Bapuji Nagar",
+        "Old Town",
+        "Kalpana Square",
+        "Rasulgarh",
+        "Laxmisagar",
+        "Bomikhal"
+      ]
+    },
+    {
+      "zone_id": "BMC-SW",
+      "name": "BMC South-West Zone",
+      "wards": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        37,
+        38,
+        39,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67
+      ],
+      "centroid": [
+        20.262,
+        85.795
+      ],
+      "localities": [
+        "Nayapalli",
+        "Jaydev Vihar",
+        "IRC Village",
+        "Baramunda",
+        "Khandagiri",
+        "Kalinga Nagar",
+        "Unit-VIII",
+        "Surya Nagar",
+        "BJB Nagar",
+        "Dumduma"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "locale": "or",
+  "nav": {
+    "home": "ହୋମ୍",
+    "explore": "ଖୋଜନ୍ତୁ",
+    "report": "ଅଭିଯୋଗ କରନ୍ତୁ",
+    "my_reports": "ମୋ ଅଭିଯୋଗ",
+    "profile": "ପ୍ରୋଫାଇଲ୍"
+  },
+  "actions": {
+    "report_issue": "ସମସ୍ୟା ଅଭିଯୋଗ କରନ୍ତୁ",
+    "confirm_submit": "ନିଶ୍ଚିତ କରନ୍ତୁ ଏବଂ ପଠାନ୍ତୁ",
+    "save_draft": "ଅଫଲାଇନ୍ ଡ୍ରାଫ୍ଟ ସେଭ୍ କରନ୍ତୁ",
+    "verify_resolution": "ସମାଧାନ ଯାଞ୍ଚ କରନ୍ତୁ",
+    "confirm_issue": "ସମସ୍ୟା ନିଶ୍ଚିତ କରନ୍ତୁ",
+    "follow": "ଫଲୋ କରନ୍ତୁ"
+  },
+  "disclosures": {
+    "independent_platform": "Civic1 ଏକ ସ୍ୱାଧୀନ ନାଗରିକ ମଞ୍ଚ ଏବଂ ଏହା କୌଣସି ସରକାରୀ ସଂସ୍ଥା ସହିତ ଜଡିତ ନୁହେଁ।",
+    "not_emergency": "Civic1 ଜରୁରୀକାଳୀନ ସେବା ନୁହେଁ। ତୁରନ୍ତ ବିପଦ ପାଇଁ 112 (ଜରୁରୀ), 108 (ଆମ୍ବୁଲାନ୍ସ), କିମ୍ବା 1912 (ବିଦ୍ୟୁତ୍ ବିପଦ) ରେ କଲ୍ କରନ୍ତୁ।",
+    "no_guarantee": "ଅଭିଯୋଗ ଦାଖଲ କରିବା ଉପଲବ୍ଧ ମାଧ୍ୟମରେ ସାହାଯ୍ୟ କରେ; Civic1 ସରକାରୀ କାର୍ଯ୍ୟାନୁଷ୍ଠାନର ଗ୍ୟାରେଣ୍ଟି ଦିଏ ନାହିଁ।"
+  },
+  "trust_labels": {
+    "citizen_reported": "ନାଗରିକ ଅଭିଯୋଗ",
+    "community_confirmed": "ସମ୍ପ୍ରଦାୟ ନିଶ୍ଚିତ",
+    "moderated": "ମଡେରେଟେଡ୍",
+    "officially_acknowledged": "ଆଧିକାରିକ ଭାବେ ଗ୍ରହୀତ",
+    "authority_reported_resolution": "କର୍ତ୍ତୃପକ୍ଷ ଦ୍ୱାରା ସମାଧାନ ସୂଚିତ",
+    "citizen_verified_resolution": "ନାଗରିକ ଦ୍ୱାରା ଯାଞ୍ଚ ସମାଧାନ"
+  }
+}

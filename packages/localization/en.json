@@ -1,0 +1,31 @@
+{
+  "locale": "en",
+  "nav": {
+    "home": "Home",
+    "explore": "Explore",
+    "report": "Report",
+    "my_reports": "My Reports",
+    "profile": "Profile"
+  },
+  "actions": {
+    "report_issue": "Report an Issue",
+    "confirm_submit": "Confirm & Submit",
+    "save_draft": "Save Offline Draft",
+    "verify_resolution": "Verify Resolution",
+    "confirm_issue": "Confirm Issue",
+    "follow": "Follow"
+  },
+  "disclosures": {
+    "independent_platform": "Civic1 is an independent citizen platform and is not affiliated with any government agency.",
+    "not_emergency": "Civic1 is not an emergency service. For immediate danger, call 112 (Emergency), 108 (Ambulance), or 1912 (Electricity Hazard).",
+    "no_guarantee": "Submitting a grievance prepares or transmits your report through available channels; Civic1 cannot guarantee government action."
+  },
+  "trust_labels": {
+    "citizen_reported": "Citizen Reported",
+    "community_confirmed": "Community Confirmed",
+    "moderated": "Moderated",
+    "officially_acknowledged": "Officially Acknowledged",
+    "authority_reported_resolution": "Authority Reported Resolution",
+    "citizen_verified_resolution": "Citizen Verified Resolution"
+  }
+}

@@ -1,0 +1,16 @@
+name: Web & Admin Build and Accessibility Checks
+on: [push, pull_request]
+jobs:
+  web-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build Citizen Web App
+        working-directory: apps/web
+        run: npm ci && npm run lint && npm run build
+      - name: Build Admin Console
+        working-directory: apps/admin
+        run: npm ci && npm run lint && npm run build

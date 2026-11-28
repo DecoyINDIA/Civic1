@@ -1,0 +1,690 @@
+{
+  "version": "1.0.0",
+  "pilot_geography": "Bhubaneswar, Odisha, India",
+  "last_audit_date": "2026-11-28",
+  "authorities": [
+    {
+      "id": "IN-OD-BBSR-BMC",
+      "official_name": "Bhubaneswar Municipal Corporation",
+      "alternative_names": [
+        "BMC",
+        "Bhubaneswar Nagar Nigam"
+      ],
+      "government_level": "municipal_corporation",
+      "parent_authority_id": "IN-OD-HUDD",
+      "state": "Odisha",
+      "district": "Khordha",
+      "municipality": "Bhubaneswar",
+      "ward_or_local_jurisdiction": "Wards 1-67 (BMC Municipal Limits)",
+      "geographic_coverage": {
+        "type": "bbox",
+        "min_lat": 20.195,
+        "max_lat": 20.38,
+        "min_lon": 85.755,
+        "max_lon": 85.915
+      },
+      "supported_categories": [
+        "municipal_services",
+        "roads_transport_infra"
+      ],
+      "supported_subcategories": [
+        "potholes",
+        "damaged_roads",
+        "broken_footpaths",
+        "garbage_accumulation",
+        "illegal_dumping",
+        "blocked_drains",
+        "sewage_overflow",
+        "broken_streetlights",
+        "public_toilet_maintenance",
+        "public_park_maintenance",
+        "waterlogging",
+        "stray_animal_civic",
+        "damaged_public_property",
+        "drainage_problems",
+        "sanitation_failures"
+      ],
+      "infrastructure_ownership": [
+        "municipal_roads",
+        "streetlights",
+        "stormwater_drains",
+        "solid_waste_management",
+        "public_parks",
+        "public_toilets"
+      ],
+      "official_website": "https://www.bmc.gov.in/",
+      "official_grievance_portal": "https://sujog.odisha.gov.in/pgr",
+      "verified_contacts": {
+        "helpline": "1929 (24x7 Toll-Free Bhubaneswar One Helpline)",
+        "phone": "+91-674-2431402",
+        "email": "grievance@bmc.gov.in",
+        "secondary_email": "info@bmc.gov.in",
+        "address": "BMC - ICOMC Tower, Unit-IX, Janpath, Bhubaneswar-751007, Odisha"
+      },
+      "submission_capability_level": "B",
+      "supported_submission_methods": [
+        "official_email",
+        "assisted_portal",
+        "helpline_manual"
+      ],
+      "authentication_requirements": "Mobile OTP required on SUJOG PGR portal; citizen name/email for official email",
+      "required_documents": [
+        "Location description or ward",
+        "Photo evidence recommended"
+      ],
+      "escalation_hierarchy": [
+        "Ward Officer / Zonal Deputy Commissioner (BMC)",
+        "OIC Grievance / Municipal Commissioner (BMC)",
+        "Odisha Jana Sunani (GA&PG Dept)"
+      ],
+      "published_response_timeline": "Varies by SLA under Odisha Right to Public Services; not guaranteed by Civic1",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": true,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://www.bmc.gov.in/help-desk",
+      "secondary_verification_source": "https://www.bmc.gov.in/departments/pr-communication",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-OD-BBSR-WATCO",
+      "official_name": "Water Corporation of Odisha (WATCO)",
+      "alternative_names": [
+        "WATCO",
+        "WATCO Bhubaneswar",
+        "Drink from Tap"
+      ],
+      "government_level": "specialized_authority",
+      "parent_authority_id": "IN-OD-HUDD",
+      "state": "Odisha",
+      "district": "Khordha",
+      "municipality": "Bhubaneswar",
+      "ward_or_local_jurisdiction": "Bhubaneswar Urban Water Supply & Sewerage Network",
+      "geographic_coverage": {
+        "type": "bbox",
+        "min_lat": 20.195,
+        "max_lat": 20.38,
+        "min_lon": 85.755,
+        "max_lon": 85.915
+      },
+      "supported_categories": [
+        "water_sanitation"
+      ],
+      "supported_subcategories": [
+        "water_supply_interruption",
+        "water_leakage",
+        "contaminated_water",
+        "damaged_pipelines"
+      ],
+      "infrastructure_ownership": [
+        "piped_drinking_water",
+        "water_supply_pipelines",
+        "urban_water_meters"
+      ],
+      "official_website": "https://watcoodisha.in/",
+      "official_grievance_portal": "https://www.watcoodisha.co.in/",
+      "verified_contacts": {
+        "portal_registration": "https://www.watcoodisha.co.in/",
+        "bmc_integrated_helpline": "1929"
+      },
+      "submission_capability_level": "C",
+      "supported_submission_methods": [
+        "assisted_portal",
+        "helpline_manual"
+      ],
+      "authentication_requirements": "Consumer details / mobile number on WATCO complaint portal",
+      "required_documents": [
+        "Location / Consumer ID if applicable",
+        "Photo of leakage if applicable"
+      ],
+      "escalation_hierarchy": [
+        "WATCO Sub-Division Officer",
+        "WATCO General Manager Bhubaneswar",
+        "Housing & Urban Development Dept via Odisha Jana Sunani"
+      ],
+      "published_response_timeline": "Subject to WATCO service standards; not guaranteed by Civic1",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": false,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://watcoodisha.in/",
+      "secondary_verification_source": "https://www.watcoodisha.co.in/",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-OD-CENT-TPCODL",
+      "official_name": "TP Central Odisha Distribution Limited (TPCODL)",
+      "alternative_names": [
+        "TPCODL",
+        "Tata Power Central Odisha",
+        "CESU"
+      ],
+      "government_level": "public_utility",
+      "parent_authority_id": "IN-OD-OERC",
+      "state": "Odisha",
+      "district": "Khordha",
+      "municipality": "Bhubaneswar",
+      "ward_or_local_jurisdiction": "Central Odisha License Area (including Bhubaneswar Electrical Circle)",
+      "geographic_coverage": {
+        "type": "bbox",
+        "min_lat": 19.7,
+        "max_lat": 21.1,
+        "min_lon": 84.8,
+        "max_lon": 86.7
+      },
+      "supported_categories": [
+        "electricity"
+      ],
+      "supported_subcategories": [
+        "power_outages",
+        "damaged_electricity_poles",
+        "exposed_electrical_wires",
+        "transformer_failures",
+        "meter_grievances",
+        "electricity_billing_disputes"
+      ],
+      "infrastructure_ownership": [
+        "distribution_poles",
+        "distribution_transformers",
+        "overhead_lt_ht_lines",
+        "consumer_electricity_meters"
+      ],
+      "official_website": "https://www.tpcentralodisha.com/",
+      "official_grievance_portal": "https://www.tpcentralodisha.com/",
+      "verified_contacts": {
+        "helpline": "1912 / 1800-345-7122",
+        "phone": "+91-674-2391110",
+        "email": "customercare@tpcentralodisha.com"
+      },
+      "submission_capability_level": "B",
+      "supported_submission_methods": [
+        "official_email",
+        "assisted_portal",
+        "helpline_manual"
+      ],
+      "authentication_requirements": "Consumer Account (CA) number for billing/meter complaints; location for safety/outage issues",
+      "required_documents": [
+        "CA Number (for billing/meter)",
+        "Photo of pole/wire hazard (safe distance)"
+      ],
+      "escalation_hierarchy": [
+        "TPCODL Customer Care (1912)",
+        "Grievance Redressal Forum (GRF) Bhubaneswar — OERC Sec 42(5)",
+        "Electricity Ombudsman Odisha (OERC)"
+      ],
+      "published_response_timeline": "Governed by OERC Distribution Standards of Performance Regulations",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": true,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://www.orierc.org/Grievance_Redressal_Forums_and_Ombudsman.aspx",
+      "secondary_verification_source": "https://portal.idco.in/MSME/PostAllotmentFile/10680/2_20210308163331913.pdf",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-NAT-NHAI",
+      "official_name": "National Highways Authority of India (NHAI)",
+      "alternative_names": [
+        "NHAI",
+        "Rajmargyatra",
+        "National Highway 16"
+      ],
+      "government_level": "central_authority",
+      "parent_authority_id": "IN-NAT-MORTH",
+      "state": "National",
+      "district": "All National Highway Corridors",
+      "municipality": "Bhubaneswar NH-16 Corridor",
+      "ward_or_local_jurisdiction": "National Highway 16 (NH-16 / Khandagiri–Baramunda–Jaydev Vihar–Vani Vihar–Rasulgarh–Pahala)",
+      "geographic_coverage": {
+        "type": "corridor",
+        "corridor_name": "NH-16 Bhubaneswar Stretch"
+      },
+      "supported_categories": [
+        "roads_transport_infra"
+      ],
+      "supported_subcategories": [
+        "potholes",
+        "damaged_roads",
+        "damaged_bridges",
+        "missing_road_signs",
+        "unsafe_road_conditions",
+        "damaged_dividers"
+      ],
+      "infrastructure_ownership": [
+        "national_highways",
+        "nh_flyovers",
+        "nh_service_roads"
+      ],
+      "official_website": "https://nhai.gov.in/",
+      "official_grievance_portal": "https://rajmargyatra.nhai.gov.in/complaint-login-page",
+      "verified_contacts": {
+        "helpline": "1033 (24x7 National Highway Helpline)",
+        "email": "rajmargyatra@nhai.org"
+      },
+      "submission_capability_level": "C",
+      "supported_submission_methods": [
+        "assisted_portal",
+        "official_email",
+        "helpline_manual"
+      ],
+      "authentication_requirements": "Mobile OTP login on Rajmargyatra portal/app",
+      "required_documents": [
+        "NH number / chainage or GPS coordinates",
+        "Photo evidence"
+      ],
+      "escalation_hierarchy": [
+        "NHAI Project Implementation Unit (PIU) Bhubaneswar",
+        "NHAI Regional Office Bhubaneswar",
+        "CPGRAMS (MoRTH)"
+      ],
+      "published_response_timeline": "Per NHAI Complaint Handling Policy; not guaranteed by Civic1",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": true,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://rajmargyatra.nhai.gov.in/complaint-login-page",
+      "secondary_verification_source": "https://nhai.gov.in/nhai/sites/default/files/inline-files/NHAI_Complaint_Handling_Policy_English.pdf",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-OD-WORKS-PWD",
+      "official_name": "Works Department, Government of Odisha (PWD Roads & Buildings)",
+      "alternative_names": [
+        "Odisha PWD",
+        "R&B Division Bhubaneswar",
+        "Works Dept Odisha"
+      ],
+      "government_level": "state_department",
+      "parent_authority_id": "IN-OD-GOV",
+      "state": "Odisha",
+      "district": "Khordha",
+      "municipality": "Bhubaneswar",
+      "ward_or_local_jurisdiction": "Major Arterial State Roads & Government Buildings in Bhubaneswar (Janpath, Sachivalaya Marg, Nandankanan Road)",
+      "geographic_coverage": {
+        "type": "arterial_roads",
+        "city": "Bhubaneswar"
+      },
+      "supported_categories": [
+        "roads_transport_infra"
+      ],
+      "supported_subcategories": [
+        "potholes",
+        "damaged_roads",
+        "damaged_bridges",
+        "damaged_dividers",
+        "unsafe_road_conditions"
+      ],
+      "infrastructure_ownership": [
+        "state_highways",
+        "major_arterial_roads",
+        "state_bridges"
+      ],
+      "official_website": "https://janasunani.odisha.gov.in/",
+      "official_grievance_portal": "https://janasunani.odisha.gov.in/",
+      "verified_contacts": {
+        "state_portal": "https://janasunani.odisha.gov.in/"
+      },
+      "submission_capability_level": "C",
+      "supported_submission_methods": [
+        "assisted_portal"
+      ],
+      "authentication_requirements": "Citizen login via Odisha Jana Sunani portal",
+      "required_documents": [
+        "Road name / landmark",
+        "Photo evidence"
+      ],
+      "escalation_hierarchy": [
+        "Executive Engineer R&B Division Bhubaneswar",
+        "Chief Engineer (Roads) Works Dept",
+        "Odisha Jana Sunani / CM Grievance Cell"
+      ],
+      "published_response_timeline": "Tracked via Odisha Jana Sunani ticket workflow",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": false,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://janasunani.odisha.gov.in/",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-OD-BBSR-BDA",
+      "official_name": "Bhubaneswar Development Authority (BDA)",
+      "alternative_names": [
+        "BDA",
+        "BDA Enforcement"
+      ],
+      "government_level": "specialized_authority",
+      "parent_authority_id": "IN-OD-HUDD",
+      "state": "Odisha",
+      "district": "Khordha",
+      "municipality": "Bhubaneswar",
+      "ward_or_local_jurisdiction": "Bhubaneswar Development Plan Area (Planning, Parks under BDA, Encroachment Enforcement)",
+      "geographic_coverage": {
+        "type": "bbox",
+        "min_lat": 20.15,
+        "max_lat": 20.42,
+        "min_lon": 85.72,
+        "max_lon": 85.95
+      },
+      "supported_categories": [
+        "municipal_services",
+        "government_administration"
+      ],
+      "supported_subcategories": [
+        "public_park_maintenance",
+        "damaged_public_property",
+        "admin_delays"
+      ],
+      "infrastructure_ownership": [
+        "bda_parks",
+        "planned_urban_estates",
+        "zoning_enforcement"
+      ],
+      "official_website": "https://www.bda.gov.in/",
+      "official_grievance_portal": "https://citizenservices.bhubaneswar.me/citizenservice/grievance",
+      "verified_contacts": {
+        "phone": "+91-674-2396437 / +91-674-2390633",
+        "address": "Akash Shova Building, Sachivalaya Marg, Bhubaneswar, Odisha 751001"
+      },
+      "submission_capability_level": "C",
+      "supported_submission_methods": [
+        "assisted_portal",
+        "helpline_manual"
+      ],
+      "authentication_requirements": "Citizen account on Bhubaneswar Me e-Services Portal",
+      "required_documents": [
+        "Location / plot or park details"
+      ],
+      "escalation_hierarchy": [
+        "BDA Enforcement / Estate Officer",
+        "Vice-Chairman BDA",
+        "Housing & Urban Development Dept via Jana Sunani"
+      ],
+      "published_response_timeline": "Subject to BDA citizen charter",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": false,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://www.bda.gov.in/",
+      "secondary_verification_source": "https://citizenservices.bhubaneswar.me/citizenservice/grievance",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-OD-JANASUNANI",
+      "official_name": "Odisha Jana Sunani (Public Grievance Redressal Portal, Govt. of Odisha)",
+      "alternative_names": [
+        "Jana Sunani",
+        "Odisha State Grievance Portal",
+        "CM Grievance Cell"
+      ],
+      "government_level": "state_portal",
+      "parent_authority_id": "IN-OD-GOV",
+      "state": "Odisha",
+      "district": "All Odisha Districts",
+      "municipality": "Statewide",
+      "ward_or_local_jurisdiction": "All State Departments & District Administrations in Odisha",
+      "geographic_coverage": {
+        "type": "state",
+        "state": "Odisha"
+      },
+      "supported_categories": [
+        "government_administration",
+        "healthcare",
+        "education",
+        "environment",
+        "roads_transport_infra",
+        "municipal_services",
+        "water_sanitation",
+        "other"
+      ],
+      "supported_subcategories": [
+        "delayed_certificates",
+        "pension_grievances",
+        "welfare_scheme_delivery",
+        "ration_distribution",
+        "admin_delays",
+        "govt_hospital_service",
+        "damaged_school_infra",
+        "general_other"
+      ],
+      "infrastructure_ownership": [
+        "state_level_umbrella_grievance_routing"
+      ],
+      "official_website": "https://janasunani.odisha.gov.in/",
+      "official_grievance_portal": "https://janasunani.odisha.gov.in/",
+      "verified_contacts": {
+        "status_portal": "https://janasunani.odisha.gov.in/complaint-status"
+      },
+      "submission_capability_level": "C",
+      "supported_submission_methods": [
+        "assisted_portal"
+      ],
+      "authentication_requirements": "Citizen registration / mobile OTP on Jana Sunani",
+      "required_documents": [
+        "Supporting documents as relevant to department"
+      ],
+      "escalation_hierarchy": [
+        "Concerned State Department / Collectorate",
+        "GA&PG Department Grievance Cell",
+        "Chief Minister Grievance Hearing"
+      ],
+      "published_response_timeline": "Generates official ticket ID (e.g., PG...); SLA varies by department",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": false,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://janasunani.odisha.gov.in/",
+      "secondary_verification_source": "https://janasunani.odisha.gov.in/complaint-status",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-NAT-CPGRAMS",
+      "official_name": "CPGRAMS — Department of Administrative Reforms and Public Grievances (DARPG)",
+      "alternative_names": [
+        "CPGRAMS",
+        "PG Portal",
+        "Centralized Public Grievance Redress and Monitoring System"
+      ],
+      "government_level": "central_ministry",
+      "parent_authority_id": "IN-NAT-GOI",
+      "state": "National",
+      "district": "All India",
+      "municipality": "All India",
+      "ward_or_local_jurisdiction": "Central Government Ministries, Departments & Attached Organizations",
+      "geographic_coverage": {
+        "type": "country",
+        "country": "India"
+      },
+      "supported_categories": [
+        "government_administration",
+        "consumer_utilities",
+        "environment",
+        "public_transportation",
+        "other"
+      ],
+      "supported_subcategories": [
+        "telecom_grievances",
+        "pension_grievances",
+        "admin_delays",
+        "general_other"
+      ],
+      "infrastructure_ownership": [
+        "central_ministries_umbrella"
+      ],
+      "official_website": "https://pgportal.gov.in/",
+      "official_grievance_portal": "https://pgportal.gov.in/Home/LodgeGrievance",
+      "verified_contacts": {
+        "status_portal": "https://pgportal.gov.in/status",
+        "technical_support_email": "cpgrams-darpg@nic.in"
+      },
+      "submission_capability_level": "C",
+      "supported_submission_methods": [
+        "assisted_portal"
+      ],
+      "authentication_requirements": "Registered user login required (pgportal.gov.in/Registration); no public third-party submission API",
+      "required_documents": [
+        "Supporting PDF up to portal size limits"
+      ],
+      "escalation_hierarchy": [
+        "Public Grievance Officer (Ministry/Dept)",
+        "Appellate Authority on CPGRAMS"
+      ],
+      "published_response_timeline": "Per DARPG guidelines; Civic1 does not guarantee disposal timelines",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": false,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://pgportal.gov.in/Home/LodgeGrievance",
+      "secondary_verification_source": "https://pgportal.gov.in/Home/Faq",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-NAT-RAILMADAD",
+      "official_name": "RailMadad — Indian Railways (Ministry of Railways)",
+      "alternative_names": [
+        "RailMadad",
+        "East Coast Railway Grievance",
+        "139 Railway Helpline"
+      ],
+      "government_level": "central_ministry",
+      "parent_authority_id": "IN-NAT-MOR",
+      "state": "National",
+      "district": "All Railway Zones (East Coast Railway for Bhubaneswar)",
+      "municipality": "Bhubaneswar Railway Station & Trains",
+      "ward_or_local_jurisdiction": "Indian Railways Stations, Trains & Passenger Services",
+      "geographic_coverage": {
+        "type": "country",
+        "country": "India"
+      },
+      "supported_categories": [
+        "public_transportation"
+      ],
+      "supported_subcategories": [
+        "railway_grievances",
+        "transport_accessibility",
+        "transport_interruptions"
+      ],
+      "infrastructure_ownership": [
+        "railway_stations",
+        "trains",
+        "railway_passenger_amenities"
+      ],
+      "official_website": "https://www.india.gov.in/services/details/railmadad-a-grievance-redressal-mechanism",
+      "official_grievance_portal": "https://railmadad.indianrailways.gov.in/",
+      "verified_contacts": {
+        "helpline": "139 (24x7 Integrated Railway Helpline)"
+      },
+      "submission_capability_level": "C",
+      "supported_submission_methods": [
+        "assisted_portal",
+        "helpline_manual"
+      ],
+      "authentication_requirements": "Mobile OTP and PNR/UTS number or station name",
+      "required_documents": [
+        "PNR or Station Name",
+        "Photo if applicable"
+      ],
+      "escalation_hierarchy": [
+        "Station Master / Divisional Railway Manager (Khurda Road Division, ECoR)",
+        "General Manager East Coast Railway",
+        "CPGRAMS (Ministry of Railways)"
+      ],
+      "published_response_timeline": "Real-time tracking on RailMadad",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": false,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2154388",
+      "secondary_verification_source": "https://www.india.gov.in/services/details/railmadad-a-grievance-redressal-mechanism",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    },
+    {
+      "id": "IN-NAT-NCH",
+      "official_name": "National Consumer Helpline (NCH / INGRAM)",
+      "alternative_names": [
+        "NCH",
+        "INGRAM",
+        "Department of Consumer Affairs"
+      ],
+      "government_level": "central_ministry",
+      "parent_authority_id": "IN-NAT-DOCA",
+      "state": "National",
+      "district": "All India",
+      "municipality": "All India",
+      "ward_or_local_jurisdiction": "Consumer & Commercial Utility Grievances Nationwide",
+      "geographic_coverage": {
+        "type": "country",
+        "country": "India"
+      },
+      "supported_categories": [
+        "consumer_utilities"
+      ],
+      "supported_subcategories": [
+        "telecom_grievances",
+        "utility_billing_disputes",
+        "service_interruptions",
+        "deficient_services",
+        "other_consumer"
+      ],
+      "infrastructure_ownership": [
+        "consumer_protection_portal"
+      ],
+      "official_website": "https://consumerhelpline.gov.in/",
+      "official_grievance_portal": "https://consumerhelpline.gov.in/",
+      "verified_contacts": {
+        "helpline": "1915 / 1800-11-4000"
+      },
+      "submission_capability_level": "C",
+      "supported_submission_methods": [
+        "assisted_portal",
+        "helpline_manual"
+      ],
+      "authentication_requirements": "Consumer registration on consumerhelpline.gov.in",
+      "required_documents": [
+        "Invoice / receipt / prior complaint reference"
+      ],
+      "escalation_hierarchy": [
+        "NCH Convergence Partner",
+        "e-Daakhil / District Consumer Disputes Redressal Commission"
+      ],
+      "published_response_timeline": "Pre-litigation consumer grievance assistance",
+      "integration_capabilities": {
+        "direct_api": false,
+        "official_email": false,
+        "assisted_portal": true,
+        "status_sync_api": false
+      },
+      "verification_source": "https://consumerhelpline.gov.in/public/contact",
+      "secondary_verification_source": "https://consumerhelpline.gov.in/public/about",
+      "last_verified_at": "2026-11-28",
+      "operational_status": "active"
+    }
+  ]
+}

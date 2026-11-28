@@ -1,0 +1,1062 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-11-28",
+  "extensible": true,
+  "categories": [
+    {
+      "id": "roads_transport_infra",
+      "name": {
+        "en": "Roads & Transportation Infrastructure",
+        "hi": "सड़कें और परिवहन अवसंरचना",
+        "or": "ରାସ୍ତା ଏବଂ ପରିବହନ ଭିତ୍ତିଭୂମି"
+      },
+      "default_visibility": "public",
+      "pilot_supported": true,
+      "subcategories": [
+        {
+          "id": "potholes",
+          "name": {
+            "en": "Potholes",
+            "hi": "गड्ढे",
+            "or": "ରାସ୍ତାରେ ଗାତ"
+          },
+          "keywords": [
+            "pothole",
+            "crater",
+            "pit",
+            "गड्ढा",
+            "ଗାତ"
+          ]
+        },
+        {
+          "id": "damaged_roads",
+          "name": {
+            "en": "Damaged Roads",
+            "hi": "क्षतिग्रस्त सड़कें",
+            "or": "ଭଙ୍ଗା ରାସ୍ତା"
+          },
+          "keywords": [
+            "broken road",
+            "damaged road",
+            "asphalt",
+            "highway",
+            "nh-16",
+            "nh16"
+          ]
+        },
+        {
+          "id": "broken_footpaths",
+          "name": {
+            "en": "Broken Footpaths",
+            "hi": "टूटे फुटपाथ",
+            "or": "ଭଙ୍ଗା ଫୁଟପାଥ୍"
+          },
+          "keywords": [
+            "footpath",
+            "sidewalk",
+            "pavement"
+          ]
+        },
+        {
+          "id": "damaged_bridges",
+          "name": {
+            "en": "Damaged Bridges",
+            "hi": "क्षतिग्रस्त पुल",
+            "or": "କ୍ଷତିଗ୍ରସ୍ତ ପୋଲ"
+          },
+          "keywords": [
+            "bridge",
+            "flyover",
+            "culvert",
+            "structural collapse"
+          ]
+        },
+        {
+          "id": "missing_road_signs",
+          "name": {
+            "en": "Missing Road Signs",
+            "hi": "गायब सड़क संकेत",
+            "or": "ରାସ୍ତା ସଙ୍କେତ ନାହିଁ"
+          },
+          "keywords": [
+            "road sign",
+            "signboard",
+            "signage"
+          ]
+        },
+        {
+          "id": "broken_traffic_signals",
+          "name": {
+            "en": "Broken Traffic Signals",
+            "hi": "खराब ट्रैफिक सिग्नल",
+            "or": "ଅଚଳ ଟ୍ରାଫିକ୍ ସିଗନାଲ୍"
+          },
+          "keywords": [
+            "traffic signal",
+            "traffic light",
+            "red light"
+          ]
+        },
+        {
+          "id": "unsafe_road_conditions",
+          "name": {
+            "en": "Unsafe Road Conditions",
+            "hi": "असुरक्षित सड़क स्थिति",
+            "or": "ଅସୁରକ୍ଷିତ ରାସ୍ତା"
+          },
+          "keywords": [
+            "unsafe road",
+            "open manhole",
+            "unmarked trench"
+          ]
+        },
+        {
+          "id": "damaged_dividers",
+          "name": {
+            "en": "Damaged Dividers",
+            "hi": "क्षतिग्रस्त डिवाइडर",
+            "or": "ଭଙ୍ଗା ଡିଭାଇଡର"
+          },
+          "keywords": [
+            "divider",
+            "median",
+            "guardrail"
+          ]
+        },
+        {
+          "id": "public_transport_infra",
+          "name": {
+            "en": "Public Transportation Infrastructure",
+            "hi": "सार्वजनिक परिवहन बुनियादी ढांचा",
+            "or": "ସାର୍ବଜନୀନ ପରିବହନ ଭିତ୍ତିଭୂମି"
+          },
+          "keywords": [
+            "bus shelter",
+            "bus stand",
+            "station infra"
+          ]
+        },
+        {
+          "id": "road_accessibility_barriers",
+          "name": {
+            "en": "Accessibility Barriers",
+            "hi": "सुगम्यता बाधाएं",
+            "or": "ଯାତାୟାତ ବାଧା"
+          },
+          "keywords": [
+            "wheelchair",
+            "ramp",
+            "tactile",
+            "accessibility"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "municipal_services",
+      "name": {
+        "en": "Municipal Services",
+        "hi": "नगर निगम सेवाएं",
+        "or": "ପୌର ସେବା"
+      },
+      "default_visibility": "public",
+      "pilot_supported": true,
+      "subcategories": [
+        {
+          "id": "garbage_accumulation",
+          "name": {
+            "en": "Garbage Accumulation",
+            "hi": "कचरा जमाव",
+            "or": "ଅଳିଆ ଆବର୍ଜନା ଜମା"
+          },
+          "keywords": [
+            "garbage",
+            "trash",
+            "waste",
+            "dustbin",
+            "कचरा",
+            "ଅଳିଆ"
+          ]
+        },
+        {
+          "id": "illegal_dumping",
+          "name": {
+            "en": "Illegal Dumping",
+            "hi": "अवैध कचरा डंपिंग",
+            "or": "ବେଆଇନ ଅଳିଆ ପକାଇବା"
+          },
+          "keywords": [
+            "dumping",
+            "debris",
+            "construction waste"
+          ]
+        },
+        {
+          "id": "blocked_drains",
+          "name": {
+            "en": "Blocked Drains",
+            "hi": "बंद नालियां",
+            "or": "ବନ୍ଦ ନାଳ"
+          },
+          "keywords": [
+            "drain",
+            "blocked drain",
+            "clogged",
+            "नाली",
+            "ନାଳ"
+          ]
+        },
+        {
+          "id": "sewage_overflow",
+          "name": {
+            "en": "Sewage Overflow",
+            "hi": "सीवेज ओवरफ्लो",
+            "or": "ନର୍ଦ୍ଦମା ପାଣି ଭାସିବା"
+          },
+          "keywords": [
+            "sewage",
+            "gutter",
+            "sewer",
+            "overflow"
+          ]
+        },
+        {
+          "id": "broken_streetlights",
+          "name": {
+            "en": "Broken Streetlights",
+            "hi": "खराब स्ट्रीटलाइट",
+            "or": "ଅଚଳ ଷ୍ଟ୍ରିଟ୍ ଲାଇଟ୍"
+          },
+          "keywords": [
+            "streetlight",
+            "street light",
+            "lamp post",
+            "dark street",
+            "स्ट्रीटलाइट"
+          ]
+        },
+        {
+          "id": "public_toilet_maintenance",
+          "name": {
+            "en": "Public Toilet Maintenance",
+            "hi": "सार्वजनिक शौचालय रखरखाव",
+            "or": "ସାର୍ବଜନୀନ ଶୌଚାଳୟ"
+          },
+          "keywords": [
+            "public toilet",
+            "sulabh",
+            "urinal"
+          ]
+        },
+        {
+          "id": "public_park_maintenance",
+          "name": {
+            "en": "Public Park Maintenance",
+            "hi": "सार्वजनिक पार्क रखरखाव",
+            "or": "ପାର୍କ ରକ୍ଷଣାବେକ୍ଷଣ"
+          },
+          "keywords": [
+            "park",
+            "garden",
+            "playground"
+          ]
+        },
+        {
+          "id": "waterlogging",
+          "name": {
+            "en": "Waterlogging",
+            "hi": "जलभराव",
+            "or": "ଜଳବନ୍ଦୀ"
+          },
+          "keywords": [
+            "waterlogging",
+            "flooded street",
+            "stagnant water"
+          ]
+        },
+        {
+          "id": "stray_animal_civic",
+          "name": {
+            "en": "Stray Animal-Related Civic Issues",
+            "hi": "आवारा पशु संबंधी समस्याएं",
+            "or": "ବୁଲା ପଶୁ ସମସ୍ୟା"
+          },
+          "keywords": [
+            "stray dog",
+            "stray cattle",
+            "animal"
+          ]
+        },
+        {
+          "id": "damaged_public_property",
+          "name": {
+            "en": "Damaged Public Property",
+            "hi": "क्षतिग्रस्त सार्वजनिक संपत्ति",
+            "or": "ସାର୍ବଜନୀନ ସମ୍ପତ୍ତି କ୍ଷତି"
+          },
+          "keywords": [
+            "public property",
+            "vandalism",
+            "bench",
+            "encroachment"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "water_sanitation",
+      "name": {
+        "en": "Water & Sanitation",
+        "hi": "जल और स्वच्छता",
+        "or": "ଜଳ ଏବଂ ପରିମଳ"
+      },
+      "default_visibility": "public",
+      "pilot_supported": true,
+      "subcategories": [
+        {
+          "id": "water_supply_interruption",
+          "name": {
+            "en": "Water Supply Interruptions",
+            "hi": "जल आपूर्ति में रुकावट",
+            "or": "ଜଳ ଯୋଗାଣ ବନ୍ଦ"
+          },
+          "keywords": [
+            "no water",
+            "water supply",
+            "tap dry",
+            "watco",
+            "पानी नहीं",
+            "ପାଣି"
+          ]
+        },
+        {
+          "id": "water_leakage",
+          "name": {
+            "en": "Water Leakage",
+            "hi": "पानी का रिसाव",
+            "or": "ପାଣି ଲିକେଜ୍"
+          },
+          "keywords": [
+            "water leak",
+            "pipe burst",
+            "leaking pipeline",
+            "leakage"
+          ]
+        },
+        {
+          "id": "contaminated_water",
+          "name": {
+            "en": "Suspected Contaminated Water",
+            "hi": "संदिग्ध दूषित पानी",
+            "or": "ଦୂଷିତ ପାଣି"
+          },
+          "keywords": [
+            "dirty water",
+            "contaminated",
+            "foul smell water",
+            "muddy water"
+          ]
+        },
+        {
+          "id": "damaged_pipelines",
+          "name": {
+            "en": "Damaged Pipelines",
+            "hi": "क्षतिग्रस्त पाइपलाइन",
+            "or": "ଭଙ୍ଗା ପାଇପଲାଇନ୍"
+          },
+          "keywords": [
+            "pipeline",
+            "water pipe",
+            "broken pipe"
+          ]
+        },
+        {
+          "id": "drainage_problems",
+          "name": {
+            "en": "Drainage Problems",
+            "hi": "जल निकासी की समस्या",
+            "or": "ଜଳ ନିଷ୍କାସନ ସମସ୍ୟା"
+          },
+          "keywords": [
+            "drainage",
+            "stormwater",
+            "culvert"
+          ]
+        },
+        {
+          "id": "sanitation_failures",
+          "name": {
+            "en": "Sanitation Failures",
+            "hi": "स्वच्छता विफलताएं",
+            "or": "ପରିମଳ ବିଫଳତା"
+          },
+          "keywords": [
+            "sanitation",
+            "unhygienic",
+            "open defecation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "electricity",
+      "name": {
+        "en": "Electricity",
+        "hi": "बिजली",
+        "or": "ବିଦ୍ୟୁତ୍"
+      },
+      "default_visibility": "public",
+      "pilot_supported": true,
+      "subcategories": [
+        {
+          "id": "power_outages",
+          "name": {
+            "en": "Power Outages",
+            "hi": "बिजली कटौती",
+            "or": "ବିଦ୍ୟୁତ୍ କାଟ୍"
+          },
+          "keywords": [
+            "power cut",
+            "blackout",
+            "outage",
+            "no electricity",
+            "tpcodl",
+            "बिजली"
+          ]
+        },
+        {
+          "id": "damaged_electricity_poles",
+          "name": {
+            "en": "Damaged Electricity Poles",
+            "hi": "क्षतिग्रस्त बिजली के खंभे",
+            "or": "କ୍ଷତିଗ୍ରସ୍ତ ବିଦ୍ୟୁତ୍ ଖୁଣ୍ଟ"
+          },
+          "keywords": [
+            "electric pole",
+            "leaning pole",
+            "broken pole"
+          ]
+        },
+        {
+          "id": "exposed_electrical_wires",
+          "name": {
+            "en": "Exposed Electrical Wires",
+            "hi": "खुले बिजली के तार",
+            "or": "ଖୋଲା ବିଦ୍ୟୁତ୍ ତାର"
+          },
+          "keywords": [
+            "exposed wire",
+            "live wire",
+            "sparking",
+            "hanging wire",
+            "electrocution"
+          ],
+          "emergency_flag": true
+        },
+        {
+          "id": "transformer_failures",
+          "name": {
+            "en": "Transformer Failures",
+            "hi": "ट्रांसफार्मर खराबी",
+            "or": "ଟ୍ରାନ୍ସଫର୍ମର ଖରାପ"
+          },
+          "keywords": [
+            "transformer",
+            "fuse blown",
+            "short circuit"
+          ]
+        },
+        {
+          "id": "meter_grievances",
+          "name": {
+            "en": "Meter Grievances",
+            "hi": "मीटर शिकायतें",
+            "or": "ମିଟର ଅଭିଯୋଗ"
+          },
+          "keywords": [
+            "meter",
+            "faulty meter",
+            "smart meter"
+          ],
+          "default_visibility": "private"
+        },
+        {
+          "id": "electricity_billing_disputes",
+          "name": {
+            "en": "Billing Disputes",
+            "hi": "बिलिंग विवाद",
+            "or": "ବିଲ୍ ବିବାଦ"
+          },
+          "keywords": [
+            "electricity bill",
+            "overbilling",
+            "wrong bill"
+          ],
+          "default_visibility": "private"
+        }
+      ]
+    },
+    {
+      "id": "healthcare",
+      "name": {
+        "en": "Healthcare",
+        "hi": "स्वास्थ्य सेवा",
+        "or": "ସ୍ୱାସ୍ଥ୍ୟସେବା"
+      },
+      "default_visibility": "private",
+      "pilot_supported": false,
+      "subcategories": [
+        {
+          "id": "govt_hospital_service",
+          "name": {
+            "en": "Government Hospital Service Grievances",
+            "hi": "सरकारी अस्पताल सेवा शिकायतें",
+            "or": "ସରକାରୀ ଡାକ୍ତରଖାନା ଅଭିଯୋଗ"
+          },
+          "keywords": [
+            "hospital",
+            "doctor",
+            "opd",
+            "capital hospital",
+            "phc"
+          ]
+        },
+        {
+          "id": "unavailable_healthcare",
+          "name": {
+            "en": "Unavailable Public Healthcare Facilities",
+            "hi": "अनुपलब्ध स्वास्थ्य सुविधाएं",
+            "or": "ସ୍ୱାସ୍ଥ୍ୟ ସୁବିଧା ଅଭାବ"
+          },
+          "keywords": [
+            "clinic closed",
+            "no doctor"
+          ]
+        },
+        {
+          "id": "medicine_availability",
+          "name": {
+            "en": "Medicine Availability",
+            "hi": "दवा उपलब्धता",
+            "or": "ଔଷଧ ଉପଲବ୍ଧତା"
+          },
+          "keywords": [
+            "medicine",
+            "niramaya",
+            "drug shortage"
+          ]
+        },
+        {
+          "id": "hospital_sanitation",
+          "name": {
+            "en": "Hospital Sanitation",
+            "hi": "अस्पताल स्वच्छता",
+            "or": "ଡାକ୍ତରଖାନା ପରିମଳ"
+          },
+          "keywords": [
+            "hospital dirty",
+            "ward sanitation"
+          ]
+        },
+        {
+          "id": "healthcare_admin_delays",
+          "name": {
+            "en": "Administrative Delays",
+            "hi": "प्रशासनिक देरी",
+            "or": "ପ୍ରଶାସନିକ ବିଳମ୍ବ"
+          },
+          "keywords": [
+            "discharge delay",
+            "medical report"
+          ]
+        },
+        {
+          "id": "ambulance_grievances",
+          "name": {
+            "en": "Ambulance Service Grievances",
+            "hi": "एम्बुलेंस सेवा शिकायतें",
+            "or": "ଆମ୍ବୁଲାନ୍ସ ଅଭିଯୋଗ"
+          },
+          "keywords": [
+            "ambulance",
+            "108"
+          ],
+          "emergency_flag": true
+        },
+        {
+          "id": "healthcare_accessibility",
+          "name": {
+            "en": "Accessibility Problems",
+            "hi": "सुगम्यता समस्याएं",
+            "or": "ସୁଗମତା ସମସ୍ୟା"
+          },
+          "keywords": [
+            "hospital ramp",
+            "stretcher"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "name": {
+        "en": "Education",
+        "hi": "शिक्षा",
+        "or": "ଶିକ୍ଷା"
+      },
+      "default_visibility": "private",
+      "pilot_supported": false,
+      "subcategories": [
+        {
+          "id": "damaged_school_infra",
+          "name": {
+            "en": "Damaged School Infrastructure",
+            "hi": "क्षतिग्रस्त स्कूल भवन",
+            "or": "ବିଦ୍ୟାଳୟ ଭିତ୍ତିଭୂମି"
+          },
+          "keywords": [
+            "school roof",
+            "classroom",
+            "school building"
+          ],
+          "default_visibility": "public"
+        },
+        {
+          "id": "missing_school_facilities",
+          "name": {
+            "en": "Missing Basic Facilities",
+            "hi": "बुनियादी सुविधाओं का अभाव",
+            "or": "ମୌଳିକ ସୁବିଧା ଅଭାବ"
+          },
+          "keywords": [
+            "school water",
+            "desks",
+            "blackboard"
+          ]
+        },
+        {
+          "id": "scholarship_delays",
+          "name": {
+            "en": "Scholarship Delays",
+            "hi": "छात्रवृत्ति में देरी",
+            "or": "ବୃତ୍ତି ବିଳମ୍ବ"
+          },
+          "keywords": [
+            "scholarship",
+            "stipend"
+          ]
+        },
+        {
+          "id": "school_sanitation",
+          "name": {
+            "en": "School Sanitation",
+            "hi": "स्कूल स्वच्छता",
+            "or": "ବିଦ୍ୟାଳୟ ପରିମଳ"
+          },
+          "keywords": [
+            "school toilet",
+            "midday meal"
+          ]
+        },
+        {
+          "id": "education_admin",
+          "name": {
+            "en": "Administrative Grievances",
+            "hi": "प्रशासनिक शिकायतें",
+            "or": "ଶିକ୍ଷା ପ୍ରଶାସନ"
+          },
+          "keywords": [
+            "transfer certificate",
+            "marksheet",
+            "admission"
+          ]
+        },
+        {
+          "id": "education_deficiency",
+          "name": {
+            "en": "Public Educational Service Deficiencies",
+            "hi": "शिक्षा सेवा में कमी",
+            "or": "ଶିକ୍ଷା ସେବା ତ୍ରୁଟି"
+          },
+          "keywords": [
+            "teacher absent",
+            "textbook"
+          ]
+        },
+        {
+          "id": "education_accessibility",
+          "name": {
+            "en": "Accessibility Issues",
+            "hi": "सुगम्यता मुद्दे",
+            "or": "ସୁଗମତା ସମସ୍ୟା"
+          },
+          "keywords": [
+            "inclusive education",
+            "school ramp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "public_transportation",
+      "name": {
+        "en": "Public Transportation",
+        "hi": "सार्वजनिक परिवहन",
+        "or": "ସାର୍ବଜନୀନ ପରିବହନ"
+      },
+      "default_visibility": "public",
+      "pilot_supported": false,
+      "subcategories": [
+        {
+          "id": "bus_service",
+          "name": {
+            "en": "Bus Service Complaints",
+            "hi": "बस सेवा शिकायतें",
+            "or": "ବସ୍ ସେବା ଅଭିଯୋଗ"
+          },
+          "keywords": [
+            "mo bus",
+            "ama bus",
+            "bus",
+            "crut",
+            "osrtc"
+          ]
+        },
+        {
+          "id": "railway_grievances",
+          "name": {
+            "en": "Railway Grievances",
+            "hi": "रेलवे शिकायतें",
+            "or": "ରେଳବାଇ ଅଭିଯୋଗ"
+          },
+          "keywords": [
+            "train",
+            "railway",
+            "pnr",
+            "railmadad",
+            "station",
+            "coach"
+          ]
+        },
+        {
+          "id": "damaged_bus_stops",
+          "name": {
+            "en": "Damaged Bus Stops",
+            "hi": "क्षतिग्रस्त बस स्टॉप",
+            "or": "ଭଙ୍ଗା ବସ୍ ଷ୍ଟପ୍"
+          },
+          "keywords": [
+            "bus stop",
+            "bus queue shelter"
+          ]
+        },
+        {
+          "id": "transport_accessibility",
+          "name": {
+            "en": "Public Transportation Accessibility",
+            "hi": "परिवहन सुगम्यता",
+            "or": "ପରିବହନ ସୁଗମତା"
+          },
+          "keywords": [
+            "low floor bus",
+            "station lift"
+          ]
+        },
+        {
+          "id": "transport_interruptions",
+          "name": {
+            "en": "Transport Service Interruptions",
+            "hi": "परिवहन सेवा में बाधा",
+            "or": "ପରିବହନ ବାଧା"
+          },
+          "keywords": [
+            "route cancelled",
+            "bus delay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "government_administration",
+      "name": {
+        "en": "Government Administration",
+        "hi": "सरकारी प्रशासन",
+        "or": "ସରକାରୀ ପ୍ରଶାସନ"
+      },
+      "default_visibility": "private",
+      "pilot_supported": false,
+      "subcategories": [
+        {
+          "id": "delayed_certificates",
+          "name": {
+            "en": "Delayed Certificates",
+            "hi": "विलंबित प्रमाणपत्र",
+            "or": "ପ୍ରମାଣପତ୍ର ବିଳମ୍ବ"
+          },
+          "keywords": [
+            "caste certificate",
+            "income certificate",
+            "residence certificate",
+            "birth certificate"
+          ]
+        },
+        {
+          "id": "pension_grievances",
+          "name": {
+            "en": "Pension Grievances",
+            "hi": "पेंशन शिकायतें",
+            "or": "ପେନସନ୍ ଅଭିଯୋଗ"
+          },
+          "keywords": [
+            "pension",
+            "old age pension",
+            "widow pension"
+          ]
+        },
+        {
+          "id": "welfare_scheme_delivery",
+          "name": {
+            "en": "Welfare Scheme Delivery Issues",
+            "hi": "कल्याणकारी योजना समस्याएं",
+            "or": "କଲ୍ୟାଣ ଯୋଜନା ସମସ୍ୟା"
+          },
+          "keywords": [
+            "scheme",
+            "subsidy",
+            "dbt",
+            "subhadra",
+            "pmay"
+          ]
+        },
+        {
+          "id": "ration_distribution",
+          "name": {
+            "en": "Ration Distribution Issues",
+            "hi": "राशन वितरण समस्याएं",
+            "or": "ରାସନ ବଣ୍ଟନ ସମସ୍ୟା"
+          },
+          "keywords": [
+            "ration",
+            "pds",
+            "ration card",
+            "dealer"
+          ]
+        },
+        {
+          "id": "admin_delays",
+          "name": {
+            "en": "Administrative Delays",
+            "hi": "प्रशासनिक देरी",
+            "or": "ପ୍ରଶାସନିକ ବିଳମ୍ବ"
+          },
+          "keywords": [
+            "tehsil",
+            "mutation",
+            "land record",
+            "collector office"
+          ]
+        },
+        {
+          "id": "public_service_accessibility",
+          "name": {
+            "en": "Public Service Accessibility",
+            "hi": "लोक सेवा सुगम्यता",
+            "or": "ସେବା ସୁଗମତା"
+          },
+          "keywords": [
+            "govt office ramp",
+            "portal inaccessible"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "environment",
+      "name": {
+        "en": "Environment",
+        "hi": "पर्यावरण",
+        "or": "ପରିବେଶ"
+      },
+      "default_visibility": "public",
+      "pilot_supported": false,
+      "subcategories": [
+        {
+          "id": "water_pollution",
+          "name": {
+            "en": "Water Pollution",
+            "hi": "जल प्रदूषण",
+            "or": "ଜଳ ପ୍ରଦୂଷଣ"
+          },
+          "keywords": [
+            "river pollution",
+            "industrial effluent",
+            "pond polluted"
+          ]
+        },
+        {
+          "id": "air_pollution",
+          "name": {
+            "en": "Air Pollution",
+            "hi": "वायु प्रदूषण",
+            "or": "ବାୟୁ ପ୍ରଦୂଷଣ"
+          },
+          "keywords": [
+            "smoke",
+            "burning garbage",
+            "dust pollution",
+            "air pollution"
+          ]
+        },
+        {
+          "id": "illegal_waste_disposal",
+          "name": {
+            "en": "Illegal Waste Disposal",
+            "hi": "अवैध कचरा निपटान",
+            "or": "ବେଆଇନ ବର୍ଜ୍ୟବସ୍ତୁ"
+          },
+          "keywords": [
+            "hazardous waste",
+            "biomedical waste"
+          ]
+        },
+        {
+          "id": "excessive_noise",
+          "name": {
+            "en": "Excessive Noise",
+            "hi": "अत्यधिक शोर",
+            "or": "ଶବ୍ଦ ପ୍ରଦୂଷଣ"
+          },
+          "keywords": [
+            "loudspeaker",
+            "noise pollution",
+            "dj night"
+          ]
+        },
+        {
+          "id": "environmental_degradation",
+          "name": {
+            "en": "Environmental Degradation",
+            "hi": "पर्यावरणीय क्षरण",
+            "or": "ପରିବେଶ କ୍ଷତି"
+          },
+          "keywords": [
+            "tree cutting",
+            "illegal felling",
+            "wetland"
+          ]
+        },
+        {
+          "id": "public_green_spaces",
+          "name": {
+            "en": "Damage to Public Green Spaces",
+            "hi": "हरित क्षेत्रों को नुकसान",
+            "or": "ସବୁଜ କ୍ଷେତ୍ର କ୍ଷତି"
+          },
+          "keywords": [
+            "green belt",
+            "forest encroachment"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "consumer_utilities",
+      "name": {
+        "en": "Consumer & Public Utility Services",
+        "hi": "उपभोक्ता और उपयोगिता सेवाएं",
+        "or": "ଉପଭୋକ୍ତା ଏବଂ ଉପଯୋଗୀ ସେବା"
+      },
+      "default_visibility": "private",
+      "pilot_supported": false,
+      "subcategories": [
+        {
+          "id": "telecom_grievances",
+          "name": {
+            "en": "Telecommunications Grievances",
+            "hi": "दूरसंचार शिकायतें",
+            "or": "ଟେଲିକମ୍ ଅଭିଯୋଗ"
+          },
+          "keywords": [
+            "telecom",
+            "broadband",
+            "mobile network",
+            "trai"
+          ]
+        },
+        {
+          "id": "utility_billing_disputes",
+          "name": {
+            "en": "Public Utility Billing Disputes",
+            "hi": "उपयोगिता बिलिंग विवाद",
+            "or": "ବିଲ୍ ବିବାଦ"
+          },
+          "keywords": [
+            "gas cylinder",
+            "lpg",
+            "water bill",
+            "utility bill"
+          ]
+        },
+        {
+          "id": "service_interruptions",
+          "name": {
+            "en": "Service Interruptions",
+            "hi": "सेवा में रुकावट",
+            "or": "ସେବା ବ୍ୟାଘାତ"
+          },
+          "keywords": [
+            "service outage",
+            "utility down"
+          ]
+        },
+        {
+          "id": "deficient_services",
+          "name": {
+            "en": "Deficient Services",
+            "hi": "त्रुटिपूर्ण सेवाएं",
+            "or": "ତ୍ରୁଟିପୂର୍ଣ୍ଣ ସେବା"
+          },
+          "keywords": [
+            "consumer",
+            "refund",
+            "defective",
+            "overcharging"
+          ]
+        },
+        {
+          "id": "other_consumer",
+          "name": {
+            "en": "Other Supported Consumer Grievances",
+            "hi": "अन्य उपभोक्ता शिकायतें",
+            "or": "ଅନ୍ୟ ଉପଭୋକ୍ତା ଅଭିଯୋଗ"
+          },
+          "keywords": [
+            "consumer forum",
+            "ingram"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "name": {
+        "en": "Other Grievances",
+        "hi": "अन्य शिकायतें",
+        "or": "ଅନ୍ୟାନ୍ୟ ଅଭିଯୋଗ"
+      },
+      "default_visibility": "private",
+      "pilot_supported": true,
+      "subcategories": [
+        {
+          "id": "general_other",
+          "name": {
+            "en": "General / Unclassified",
+            "hi": "सामान्य / अवर्गीकृत",
+            "or": "ସାଧାରଣ"
+          },
+          "keywords": []
+        }
+      ]
+    }
+  ]
+}

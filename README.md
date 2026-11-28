@@ -1,0 +1,32 @@
+# Civic1
+
+> **One citizen. One application. Any grievance. The right authority.**
+
+Civic1 is an independent, politically neutral, B2C-first citizen grievance and civic accountability platform for India, published by **Xolver**. Civic1 simplifies reporting public infrastructure, municipal, utility, and public service grievances without requiring citizens to know government hierarchies or departmental boundaries.
+
+**Affiliation Disclosure:** Civic1 is an independent platform. It is not affiliated with, endorsed by, or authorized to represent any Central, State, or Municipal government body unless explicitly documented in [`docs/GOVERNMENT_INTEGRATION_MATRIX.md`](docs/GOVERNMENT_INTEGRATION_MATRIX.md).
+
+## Current Scope & Release Classification
+- **Initial Pilot Geography:** Bhubaneswar, Odisha (Municipal wards, NH-16 corridor, WATCO water, TPCODL electricity, BDA planning, Odisha Jana Sunani & CPGRAMS assisted workflows).
+- **Platform Architecture:**
+  - `apps/android/`: Native Android (Kotlin, Jetpack Compose, Material 3, Room, WorkManager, Hilt, CameraX).
+  - `apps/web/`: Responsive Citizen Web Application (TypeScript/Next.js + standalone offline-verifiable client).
+  - `apps/admin/`: Secure RBAC Administrative & Moderation Console.
+  - `backend/`: Canonical Rust/Axum/SQLx/PostGIS modular monolith + zero-dependency Python 3 reference runtime (`backend/runtime_py/`) for deterministic local verification.
+  - `datasets/`: Version-controlled Authority Registry, Bhubaneswar Geospatial Jurisdictions, and Grievance Categories.
+  - `packages/`: Canonical OpenAPI 3.1 contracts (`contracts/openapi.yaml`), WCAG 2.2 AA design tokens (`design-tokens/tokens.json`), and English/Hindi/Odia localization bundles (`localization/`).
+
+## Quick Verification (Zero-Dependency Local Suite)
+```bash
+python3 -m unittest discover -s tests -p "test_*.py" -v
+```
+
+## Key Documentation
+- [`docs/MASTER_DEVELOPMENT_MANDATE.md`](docs/MASTER_DEVELOPMENT_MANDATE.md) — Canonical product & engineering mandate
+- [`docs/DEVELOPMENT_LEDGER.md`](docs/DEVELOPMENT_LEDGER.md) — Persistent work package ledger & verification evidence
+- [`docs/DECISION_LOG.md`](docs/DECISION_LOG.md) — Architecture Decision Records (ADRs)
+- [`docs/GOVERNMENT_INTEGRATION_MATRIX.md`](docs/GOVERNMENT_INTEGRATION_MATRIX.md) — Verified official portal research & capability levels
+- [`docs/PRODUCTION_READINESS.md`](docs/PRODUCTION_READINESS.md) — Release Gate G0–G11 assessment
+- [`docs/KNOWN_LIMITATIONS.md`](docs/KNOWN_LIMITATIONS.md) — Environmental blockers & external dependencies
+
+*Licensing notice: No open-source or commercial license is published in this repository without explicit owner authorization from Xolver.*

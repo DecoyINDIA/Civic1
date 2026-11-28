@@ -1,0 +1,170 @@
+openapi: 3.1.0
+info:
+  title: Civic1 Platform API
+  version: 1.0.0
+  description: >
+    Canonical versioned API contract for Civic1 (Citizen Mobile, Responsive Web, and RBAC Admin).
+    All mutating endpoints enforce authentication, validation, rate limits, and structured RFC 7807 errors.
+servers:
+  - url: https://api.civic1.local/v1
+    description: Local / Staging API v1
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Service and database health check
+      security: []
+      responses:
+        "200":
+          description: Service healthy
+  /auth/otp/request:
+    post:
+      summary: Request mobile or email OTP (no Aadhaar required)
+      security: []
+      responses:
+        "202":
+          description: OTP dispatched
+  /auth/otp/verify:
+    post:
+      summary: Verify OTP and issue session tokens
+      security: []
+      responses:
+        "200":
+          description: Authenticated session
+  /profile:
+    get:
+      summary: Get authenticated citizen profile and privacy preferences
+      responses:
+        "200":
+          description: User profile
+    patch:
+      summary: Update profile, language, and notification preferences
+      responses:
+        "200":
+          description: Updated profile
+  /profile/export:
+    post:
+      summary: Request DPDP personal data export
+      responses:
+        "200":
+          description: Export payload generated
+  /profile/delete:
+    post:
+      summary: Request DPDP account deletion
+      responses:
+        "202":
+          description: Account deletion workflow recorded
+  /categories:
+    get:
+      summary: List extensible grievance category hierarchy
+      security: []
+      responses:
+        "200":
+          description: Category tree
+  /authorities:
+    get:
+      summary: Query verified Government Authority Registry
+      security: []
+      responses:
+        "200":
+          description: Authority list
+  /classify:
+    post:
+      summary: Hybrid deterministic + optional AI grievance classification & emergency/PII check
+      responses:
+        "200":
+          description: Structured classification result
+  /jurisdictions/resolve:
+    post:
+      summary: Resolve responsible authority from coordinates, category, and road/infrastructure ownership
+      responses:
+        "200":
+          description: Ranked candidate authorities with confidence and uncertainty disclosures
+  /grievances:
+    post:
+      summary: Create or sync a grievance draft (supports Idempotency-Key)
+      responses:
+        "201":
+          description: Grievance created
+    get:
+      summary: List authenticated citizen's grievances (My Reports)
+      responses:
+        "200":
+          description: Citizen grievances
+  /grievances/{id}:
+    get:
+      summary: Get grievance detail, status timeline, and official references (enforces private isolation)
+      responses:
+        "200":
+          description: Grievance detail
+        "403":
+          description: Forbidden access to private grievance
+  /grievances/{id}/confirm-submit:
+    post:
+      summary: Explicitly confirm and queue grievance submission via authorized adapter
+      responses:
+        "200":
+          description: Submission queued or assisted packet generated
+  /grievances/{id}/official-reference:
+    post:
+      summary: Record citizen-provided official portal reference number (Level C/D)
+      responses:
+        "200":
+          description: Official reference linked
+  /grievances/{id}/escalate:
+    post:
+      summary: Prepare or submit eligible grievance escalation
+      responses:
+        "200":
+          description: Escalation recorded
+  /grievances/{id}/verify-resolution:
+    post:
+      summary: Citizen verification of authority-reported resolution (confirm or dispute)
+      responses:
+        "200":
+          description: Resolution verified or disputed
+  /public/issues:
+    get:
+      summary: Public civic issue discovery feed (strictly excludes private grievances, approximates location)
+      security: []
+      responses:
+        "200":
+          description: Public civic issues
+  /public/map:
+    get:
+      summary: Geospatial bounding-box query for civic issue map with public location precision
+      security: []
+      responses:
+        "200":
+          description: Clustered/approximate public markers
+  /public/issues/{id}/confirm:
+    post:
+      summary: Community confirmation of a public infrastructure issue
+      responses:
+        "200":
+          description: Confirmation recorded
+  /public/issues/{id}/comments:
+    post:
+      summary: Add moderated community update or discussion comment
+      responses:
+        "201":
+          description: Comment queued/published
+  /moderation/cases:
+    get:
+      summary: List moderation queue (Admin/Moderator RBAC)
+      responses:
+        "200":
+          description: Moderation cases
+  /admin/audit-logs:
+    get:
+      summary: Retrieve immutable administrative audit logs (Admin RBAC)
+      responses:
+        "200":
+          description: Audit events
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

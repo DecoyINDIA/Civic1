@@ -1,0 +1,38 @@
+# Build artifacts
+target/
+build/
+.gradle/
+dist/
+.next/
+out/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Dependencies
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Secrets & Environment
+.env
+.env.local
+.env.production
+*.pem
+*.key
+secrets/
+
+# Local databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# OS & IDEs
+.DS_Store
+.idea/
+.vscode/
+*.swp
