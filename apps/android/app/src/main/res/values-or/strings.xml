@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Civic1</string>
+    <string name="nav_home">ହୋମ୍</string>
+    <string name="nav_explore">ଖୋଜନ୍ତୁ</string>
+    <string name="nav_report">ଅଭିଯୋଗ କରନ୍ତୁ</string>
+    <string name="nav_my_reports">ମୋ ଅଭିଯୋଗ</string>
+    <string name="nav_profile">ପ୍ରୋଫାଇଲ୍</string>
+    <string name="action_report_issue">ସମସ୍ୟା ଅଭିଯୋଗ କରନ୍ତୁ</string>
+    <string name="action_confirm_submit">ନିଶ୍ଚିତ କରନ୍ତୁ ଏବଂ ପଠାନ୍ତୁ</string>
+    <string name="disclosure_independent">Civic1 ଏକ ସ୍ୱାଧୀନ ନାଗରିକ ମଞ୍ଚ ଏବଂ କୌଣସି ସରକାରୀ ସଂସ୍ଥା ସହିତ ଜଡିତ ନୁହେଁ।</string>
+    <string name="disclosure_emergency">Civic1 ଜରୁରୀକାଳୀନ ସେବା ନୁହେଁ। ତୁରନ୍ତ ବିପଦ ପାଇଁ 112, 108, କିମ୍ବା 1912 ରେ କଲ୍ କରନ୍ତୁ।</string>
+</resources>

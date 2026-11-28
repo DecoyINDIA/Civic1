@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Civic1</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_explore">Explore</string>
+    <string name="nav_report">Report</string>
+    <string name="nav_my_reports">My Reports</string>
+    <string name="nav_profile">Profile</string>
+    <string name="action_report_issue">Report an Issue</string>
+    <string name="action_confirm_submit">Confirm &amp; Submit</string>
+    <string name="disclosure_independent">Civic1 is an independent citizen platform by Xolver and is not affiliated with any government agency.</string>
+    <string name="disclosure_emergency">Civic1 is not an emergency service. Call 112 (Emergency), 108 (Ambulance), or 1912 (Electricity Hazard) immediately.</string>
+</resources>
