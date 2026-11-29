@@ -4,7 +4,7 @@ use civic1_api::{routes::build_router, state::AppState};
 
 #[tokio::main]
 async fn main() {
-    let state = AppState::try_new().unwrap_or_else(|err| {
+    let state = AppState::from_env().await.unwrap_or_else(|err| {
         eprintln!("Fatal startup error: {err}");
         std::process::exit(1);
     });
@@ -71,7 +71,9 @@ mod tests {
     }
 
     async fn spawn_test_server() -> SocketAddr {
-        let state = AppState::try_new().expect("datasets must load in test");
+        let state = AppState::try_new_in_memory()
+            .await
+            .expect("datasets must load in test");
         spawn_test_server_with_state(state).await
     }
 
@@ -296,7 +298,9 @@ mod tests {
     #[tokio::test]
     async fn expired_otp_rejected() {
         let _env = EnvGuard::set("CIVIC1_ENV", Some("test")).await;
-        let state = AppState::try_new().expect("datasets must load in test");
+        let state = AppState::try_new_in_memory()
+            .await
+            .expect("datasets must load in test");
         let addr = spawn_test_server_with_state(state.clone()).await;
 
         let (st, otp_resp) = http_request(
@@ -310,12 +314,18 @@ mod tests {
         assert_eq!(st, 202);
         let otp_code = otp_resp["dev_test_otp"].as_str().unwrap().to_string();
 
-        // Backdate issued_at past the 300s TTL
-        {
-            let mut store = state.inner.write().unwrap();
-            let rec = store.otps.get_mut("9222222222").unwrap();
-            rec.issued_at = Utc::now() - Duration::seconds(OTP_TTL_SECONDS + 1);
-        }
+        // Backdate issued_at/expires_at past the 300s TTL via repository
+        state
+            .repo
+            .upsert_otp(
+                &civic1_api::repo::hash_identifier("9222222222"),
+                "phone_otp",
+                &otp_code,
+                Utc::now() - Duration::seconds(OTP_TTL_SECONDS + 1),
+                Utc::now() - Duration::seconds(1),
+            )
+            .await
+            .unwrap();
 
         let (st, err_body) = http_request(
             addr,
@@ -374,10 +384,11 @@ mod tests {
         assert_eq!(err_body["error"], "invalid_otp");
     }
 
-    #[test]
-    fn missing_dataset_returns_startup_error() {
+    #[tokio::test]
+    async fn missing_dataset_returns_startup_error() {
         let missing = PathBuf::from("nonexistent_civic1_dataset_root_for_test");
-        let err = AppState::try_new_in(&[missing])
+        let err = AppState::try_new_in_memory_in(&[missing])
+            .await
             .err()
             .expect("missing dataset must fail startup");
         assert!(
@@ -394,7 +405,8 @@ mod tests {
             "{not valid json",
         )
         .unwrap();
-        let parse_err = AppState::try_new_in(std::slice::from_ref(&tmp_dir))
+        let parse_err = AppState::try_new_in_memory_in(std::slice::from_ref(&tmp_dir))
+            .await
             .err()
             .expect("invalid JSON dataset must fail startup");
         assert!(
@@ -402,5 +414,15 @@ mod tests {
             "unexpected error: {parse_err}"
         );
         let _ = fs::remove_dir_all(&tmp_dir);
+    }
+
+    #[tokio::test]
+    async fn prod_startup_fails_closed_without_database_url() {
+        let _env = EnvGuard::set("DATABASE_URL", None).await;
+        let err = AppState::from_env()
+            .await
+            .err()
+            .expect("missing DATABASE_URL must fail startup");
+        assert!(err.contains("DATABASE_URL"), "unexpected error: {err}");
     }
 }

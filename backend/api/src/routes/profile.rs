@@ -4,23 +4,26 @@ use axum::{
     Json,
 };
 use chrono::Utc;
-use civic1_domain::approx_public_coord;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
 use crate::{
     auth::extract_auth,
-    error::ApiResult,
-    state::{record_audit, AppState, GrievanceRecord, NotificationRecord},
+    error::{api_error, repo_err_to_api, ApiResult},
+    state::AppState,
 };
 
 pub async fn get_profile(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> ApiResult<Json<Value>> {
-    let store = state.inner.read().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let user = store.users.get(&uid).unwrap();
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let user = state
+        .repo
+        .get_user(uid)
+        .await
+        .map_err(repo_err_to_api)?
+        .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "User not found"))?;
     Ok(Json(json!({ "profile": user })))
 }
 
@@ -35,18 +38,13 @@ pub async fn patch_profile(
     headers: HeaderMap,
     Json(body): Json<ProfilePatchBody>,
 ) -> ApiResult<Json<Value>> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let updated = {
-        let user = store.users.get_mut(&uid).unwrap();
-        if let Some(name) = body.display_name {
-            user.display_name = name;
-        }
-        if let Some(lang) = body.preferred_language {
-            user.preferred_language = lang;
-        }
-        user.clone()
-    };
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let updated = state
+        .repo
+        .update_user_profile(uid, body.display_name, body.preferred_language)
+        .await
+        .map_err(repo_err_to_api)?
+        .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "User not found"))?;
     Ok(Json(json!({ "profile": updated })))
 }
 
@@ -54,14 +52,13 @@ pub async fn export_profile(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> ApiResult<Json<Value>> {
-    let store = state.inner.read().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let user = store.users.get(&uid).cloned();
-    let grievances: Vec<&GrievanceRecord> = store
-        .grievances
-        .values()
-        .filter(|g| g.reporter_user_id == uid)
-        .collect();
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let user = state.repo.get_user(uid).await.map_err(repo_err_to_api)?;
+    let grievances = state
+        .repo
+        .list_grievances_by_reporter(uid)
+        .await
+        .map_err(repo_err_to_api)?;
     Ok(Json(json!({
         "user": user,
         "grievances": grievances,
@@ -73,33 +70,29 @@ pub async fn delete_profile(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, role) = extract_auth(&headers, &store)?;
-    if let Some(user) = store.users.get_mut(&uid) {
-        user.display_name = "Deleted User".to_string();
-        user.status = "deleted".to_string();
-    }
-    for g in store.grievances.values_mut() {
-        if g.reporter_user_id == uid {
-            g.original_description = "[REDACTED_DELETED_USER]".to_string();
-            g.public_redacted_description = "[REDACTED_DELETED_USER]".to_string();
-            g.latitude = approx_public_coord(g.latitude);
-            g.longitude = approx_public_coord(g.longitude);
-        }
-    }
-    store.tokens.retain(|_, t| t.user_id != uid);
-    record_audit(
-        &mut store,
-        Some(&uid),
-        &role,
-        "dpdp_account_deleted",
-        "user",
-        &uid,
-    );
+    let (uid, role) = extract_auth(&headers, &state).await?;
+    state
+        .repo
+        .delete_user_account(uid)
+        .await
+        .map_err(repo_err_to_api)?;
+    let uid_str = uid.to_string();
+    state
+        .repo
+        .record_audit(
+            Some(uid),
+            &role,
+            "dpdp_account_deleted",
+            "user",
+            &uid_str,
+            json!({}),
+        )
+        .await
+        .map_err(repo_err_to_api)?;
     Ok((
         StatusCode::ACCEPTED,
         Json(json!({
-            "user_id": uid,
+            "user_id": uid_str,
             "status": "deleted",
             "pii_scrubbed": true
         })),
@@ -110,12 +103,11 @@ pub async fn list_notifications(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> ApiResult<Json<Value>> {
-    let store = state.inner.read().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let items: Vec<&NotificationRecord> = store
-        .notifications
-        .iter()
-        .filter(|n| n.user_id == uid)
-        .collect();
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let items = state
+        .repo
+        .list_notifications(uid)
+        .await
+        .map_err(repo_err_to_api)?;
     Ok(Json(json!({ "notifications": items })))
 }

@@ -3,7 +3,6 @@ use axum::{
     http::{HeaderMap, StatusCode},
     Json,
 };
-use chrono::Utc;
 use civic1_domain::{approx_public_coord, classify_grievance, resolve_jurisdiction, Visibility};
 use civic1_integrations::AuthorityRecord;
 use serde::Deserialize;
@@ -13,21 +12,19 @@ use uuid::Uuid;
 
 use crate::{
     auth::extract_auth,
-    error::{api_error, ApiResult},
-    state::{AppState, CommentRecord, ModerationCase},
+    error::{api_error, repo_err_to_api, ApiResult},
+    state::AppState,
 };
 
 pub async fn list_categories(State(state): State<AppState>) -> Json<Value> {
-    let store = state.inner.read().expect("lock poisoned");
     Json(json!({
-        "categories": store.categories_raw.get("categories").cloned().unwrap_or_else(|| json!([]))
+        "categories": state.refs.categories_raw.get("categories").cloned().unwrap_or_else(|| json!([]))
     }))
 }
 
 pub async fn list_authorities(State(state): State<AppState>) -> Json<Value> {
-    let store = state.inner.read().expect("lock poisoned");
     Json(json!({
-        "authorities": store.authorities_raw.get("authorities").cloned().unwrap_or_else(|| json!([]))
+        "authorities": state.refs.authorities_raw.get("authorities").cloned().unwrap_or_else(|| json!([]))
     }))
 }
 
@@ -41,8 +38,7 @@ pub async fn classify_handler(
     State(state): State<AppState>,
     Json(body): Json<ClassifyBody>,
 ) -> Json<Value> {
-    let store = state.inner.read().expect("lock poisoned");
-    let res = classify_grievance(&body.description, &store.categories);
+    let res = classify_grievance(&body.description, &state.refs.categories);
     Json(serde_json::to_value(res).unwrap_or_else(|_| json!({})))
 }
 
@@ -67,7 +63,6 @@ pub async fn resolve_jurisdiction_handler(
     State(state): State<AppState>,
     Json(body): Json<JurisdictionBody>,
 ) -> Json<Value> {
-    let store = state.inner.read().expect("lock poisoned");
     let res = resolve_jurisdiction(
         body.latitude,
         body.longitude,
@@ -75,13 +70,13 @@ pub async fn resolve_jurisdiction_handler(
         &body.subcategory_id,
         &body.description,
         &body.address_hint,
-        &store.zones,
+        &state.refs.zones,
     );
-    let primary = store.authorities.get(&res.primary_authority_id);
+    let primary = state.refs.authorities.get(&res.primary_authority_id);
     let candidates: Vec<&AuthorityRecord> = res
         .candidate_authority_ids
         .iter()
-        .filter_map(|id| store.authorities.get(id))
+        .filter_map(|id| state.refs.authorities.get(id))
         .collect();
     Json(json!({
         "primary_authority": primary,
@@ -101,18 +96,14 @@ pub struct PublicIssuesQuery {
 pub async fn list_public_issues(
     State(state): State<AppState>,
     Query(q): Query<PublicIssuesQuery>,
-) -> Json<Value> {
-    let store = state.inner.read().expect("lock poisoned");
-    let issues: Vec<Value> = store
-        .grievances
-        .values()
-        .filter(|g| g.visibility == Visibility::Public)
-        .filter(|g| {
-            q.category_id
-                .as_ref()
-                .map(|c| c == &g.category_id)
-                .unwrap_or(true)
-        })
+) -> ApiResult<Json<Value>> {
+    let grievances = state
+        .repo
+        .list_public_grievances(q.category_id.as_deref())
+        .await
+        .map_err(repo_err_to_api)?;
+    let issues: Vec<Value> = grievances
+        .into_iter()
         .map(|g| {
             json!({
                 "id": g.id,
@@ -128,7 +119,7 @@ pub async fn list_public_issues(
             })
         })
         .collect();
-    Json(json!({ "issues": issues }))
+    Ok(Json(json!({ "issues": issues })))
 }
 
 #[derive(Deserialize)]
@@ -156,14 +147,17 @@ fn default_max_lon() -> f64 {
     85.95
 }
 
-pub async fn public_map(State(state): State<AppState>, Query(q): Query<MapQuery>) -> Json<Value> {
-    let store = state.inner.read().expect("lock poisoned");
+pub async fn public_map(
+    State(state): State<AppState>,
+    Query(q): Query<MapQuery>,
+) -> ApiResult<Json<Value>> {
+    let grievances = state
+        .repo
+        .list_public_grievances(None)
+        .await
+        .map_err(repo_err_to_api)?;
     let mut buckets: HashMap<(i64, i64), Vec<Value>> = HashMap::new();
-    for g in store
-        .grievances
-        .values()
-        .filter(|g| g.visibility == Visibility::Public)
-    {
+    for g in grievances {
         let lat = g
             .public_latitude
             .unwrap_or_else(|| approx_public_coord(g.latitude));
@@ -192,7 +186,7 @@ pub async fn public_map(State(state): State<AppState>, Query(q): Query<MapQuery>
             })
         })
         .collect();
-    Json(json!({ "clusters": clusters }))
+    Ok(Json(json!({ "clusters": clusters })))
 }
 
 #[derive(Deserialize)]
@@ -211,11 +205,14 @@ pub async fn confirm_public_issue(
     Path(id): Path<String>,
     body: Option<Json<ConfirmIssueBody>>,
 ) -> ApiResult<Json<Value>> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let g = store
-        .grievances
-        .get(&id)
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let gid = Uuid::parse_str(&id)
+        .map_err(|_| api_error(StatusCode::NOT_FOUND, "not_found", "Issue not found"))?;
+    let g = state
+        .repo
+        .get_grievance(gid)
+        .await
+        .map_err(repo_err_to_api)?
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Issue not found"))?;
     if g.visibility != Visibility::Public {
         return Err(api_error(
@@ -227,12 +224,11 @@ pub async fn confirm_public_issue(
     let ctype = body
         .map(|b| b.0.confirmation_type)
         .unwrap_or_else(default_confirm_type);
-    store.confirmations.insert((id.clone(), uid, ctype.clone()));
-    let count = store
-        .confirmations
-        .iter()
-        .filter(|(gid, _, _)| gid == &id)
-        .count();
+    let count = state
+        .repo
+        .add_confirmation(gid, uid, &ctype)
+        .await
+        .map_err(repo_err_to_api)?;
     Ok(Json(json!({
         "grievance_id": id,
         "confirmation_type": ctype,
@@ -251,11 +247,14 @@ pub async fn add_public_comment(
     Path(id): Path<String>,
     Json(body): Json<CommentBody>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let g = store
-        .grievances
-        .get(&id)
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let gid = Uuid::parse_str(&id)
+        .map_err(|_| api_error(StatusCode::NOT_FOUND, "not_found", "Issue not found"))?;
+    let g = state
+        .repo
+        .get_grievance(gid)
+        .await
+        .map_err(repo_err_to_api)?
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Issue not found"))?;
     if g.visibility != Visibility::Public {
         return Err(api_error(
@@ -274,28 +273,28 @@ pub async fn add_public_comment(
     } else {
         "published"
     };
-    let cid = Uuid::new_v4().to_string();
-    let now = Utc::now().to_rfc3339();
-    store.comments.push(CommentRecord {
-        id: cid.clone(),
-        grievance_id: id,
-        author_user_id: uid,
-        body: body.body,
-        moderation_status: mod_status.to_string(),
-        created_at: now.clone(),
-    });
+
+    let comment = state
+        .repo
+        .add_comment(gid, uid, &body.body, mod_status)
+        .await
+        .map_err(repo_err_to_api)?;
     if flagged {
-        store.moderation_cases.push(ModerationCase {
-            id: Uuid::new_v4().to_string(),
-            target_type: "comment".to_string(),
-            target_id: cid.clone(),
-            reason_code: "abusive_language".to_string(),
-            status: "open".to_string(),
-            created_at: now,
-        });
+        let cid = Uuid::parse_str(&comment.id).map_err(|_| {
+            api_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "invalid_id",
+                "Invalid comment id",
+            )
+        })?;
+        state
+            .repo
+            .add_moderation_case("comment", cid, "abusive_language")
+            .await
+            .map_err(repo_err_to_api)?;
     }
     Ok((
         StatusCode::CREATED,
-        Json(json!({ "comment_id": cid, "moderation_status": mod_status })),
+        Json(json!({ "comment_id": comment.id, "moderation_status": mod_status })),
     ))
 }

@@ -1,11 +1,13 @@
 use axum::http::{HeaderMap, StatusCode};
+use uuid::Uuid;
 
 use crate::{
-    error::{api_error, ApiResult},
-    state::Store,
+    error::{api_error, repo_err_to_api, ApiResult},
+    repo::hash_identifier,
+    state::AppState,
 };
 
-pub fn extract_auth(headers: &HeaderMap, store: &Store) -> ApiResult<(String, String)> {
+pub async fn extract_auth(headers: &HeaderMap, state: &AppState) -> ApiResult<(Uuid, String)> {
     let hdr = headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
@@ -21,17 +23,19 @@ pub fn extract_auth(headers: &HeaderMap, store: &Store) -> ApiResult<(String, St
                 "Missing Bearer token",
             )
         })?;
-    let rec = store.tokens.get(token).ok_or_else(|| {
-        api_error(
-            StatusCode::UNAUTHORIZED,
-            "unauthorized",
-            "Invalid or expired token",
-        )
-    })?;
-    let user = store
-        .users
-        .get(&rec.user_id)
-        .ok_or_else(|| api_error(StatusCode::UNAUTHORIZED, "unauthorized", "User not found"))?;
+    let token_hash = hash_identifier(token);
+    let (user, role) = state
+        .repo
+        .get_session_user(&token_hash)
+        .await
+        .map_err(repo_err_to_api)?
+        .ok_or_else(|| {
+            api_error(
+                StatusCode::UNAUTHORIZED,
+                "unauthorized",
+                "Invalid or expired token",
+            )
+        })?;
     if user.status == "deleted" {
         return Err(api_error(
             StatusCode::UNAUTHORIZED,
@@ -39,7 +43,14 @@ pub fn extract_auth(headers: &HeaderMap, store: &Store) -> ApiResult<(String, St
             "Account has been deleted",
         ));
     }
-    Ok((rec.user_id.clone(), rec.role.clone()))
+    let uid = Uuid::parse_str(&user.id).map_err(|_| {
+        api_error(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "invalid_user_id",
+            "Stored user ID is invalid",
+        )
+    })?;
+    Ok((uid, role))
 }
 
 pub fn is_admin_role(role: &str) -> bool {
