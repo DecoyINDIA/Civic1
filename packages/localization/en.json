@@ -32,10 +32,84 @@
   },
   "page_copy": {
     "homeTitle": "One citizen. One app. The right authority.",
-    "homeSubtitle": "Report public infrastructure issues in Bhubaneswar, Odisha in English, Hindi, or Odia in 30–60 seconds.",
+    "homeSubtitle": "Report potholes, garbage, streetlights, water leaks, or power issues in Bhubaneswar, Odisha in 30–60 seconds.",
     "exploreTitle": "Explore Public Civic Issues (Bhubaneswar)",
     "reportTitle": "Report an Issue (30–60s Guided Flow)",
     "myReportsTitle": "My Reports & Offline Drafts",
     "profileTitle": "Profile, Accessibility & DPDP Controls"
+  },
+  "pilot_scope": {
+    "badge": "Pilot Coverage: Bhubaneswar, Odisha",
+    "description": "Verified civic routing currently covers Bhubaneswar, Odisha only. National portals (RailMadad, NCH, CPGRAMS) use assisted submission packets.",
+    "location_preset_label": "Bhubaneswar Location Preset",
+    "coordinate_privacy": "Public coordinates are rounded to ~150m to protect your privacy."
+  },
+  "escalation_levels": {
+    "level_a_label": "Level A — Official Integration",
+    "level_a_desc": "Direct official portal or API submission. Used only where Civic1 has written government authorization (none active in pilot without formal approval).",
+    "level_b_label": "Level B — Official Email Dispatch",
+    "level_b_desc": "Civic1 sends your report to the authority's verified public email. This is not an official government acknowledgement until the authority replies.",
+    "level_c_label": "Level C — Assisted Submission",
+    "level_c_desc": "Civic1 prepares a ready-to-submit summary and portal link so you can submit it yourself and record your official reference number.",
+    "uncertainty_note": "Routing suggestions are best-effort based on the Bhubaneswar pilot dataset and may require manual review."
+  },
+  "categories": {
+    "all": "All Public Infrastructure Categories",
+    "roads_transport": "Roads & Transport",
+    "municipal_services": "Municipal Services",
+    "water_sanitation": "Water & Sanitation",
+    "electricity": "Electricity"
+  },
+  "report_flow": {
+    "title_label": "Short Issue Title",
+    "title_placeholder": "e.g., Large pothole near Jaydev Vihar flyover",
+    "desc_label": "Describe the Issue (English, Hindi, or Odia)",
+    "desc_placeholder": "Describe what happened and a nearby landmark...",
+    "visibility_label": "Visibility",
+    "visibility_public": "Public Infrastructure Issue (PII redacted, ~150m)",
+    "visibility_private": "Private Grievance (Visible only to you)",
+    "probable_authority": "Probable Authority",
+    "submission_channel": "Submission Channel",
+    "redacted_preview": "Public Redacted Preview",
+    "explicit_confirm": "I confirm this report is accurate and want Civic1 to prepare or submit it.",
+    "validation_missing_fields": "Please provide both a short title and a description.",
+    "validation_missing_confirm": "Please check the explicit citizen confirmation box before submitting.",
+    "capture_photo": "Capture Photo Evidence",
+    "use_gps": "Use Current GPS"
+  },
+  "explore_copy": {
+    "privacy_notice": "Private grievances (healthcare, personal documents, billing) never appear here. Public coordinates are rounded to ~150m for citizen privacy.",
+    "filter_label": "Filter by Category",
+    "live_feed_note": "Showing live public issues from Civic1 API.",
+    "offline_feed_note": "Offline/local mode: showing locally saved public issues.",
+    "empty_state": "No public issues matching this filter yet. Create a public report to test community discovery."
+  },
+  "my_reports_copy": {
+    "status_separation_note": "Civic1 always separates internal or prepared status from officially acknowledged government reference numbers.",
+    "empty_state": "No drafts or submitted grievances yet.",
+    "official_ref_pending": "Pending authority acknowledgement",
+    "official_ref_placeholder": "Enter citizen-received portal ref (e.g. BMC-2026-...)",
+    "save_official_ref": "Save Official Reference",
+    "sync_now": "Sync Now"
+  },
+  "profile_copy": {
+    "intro": "Manage English, Hindi, or Odia language preferences, WCAG 2.2 AA accessibility modes, lock-screen privacy, DPDP data export, and account deletion.",
+    "preferred_language": "Preferred Language",
+    "sign_in_title": "Citizen Sign-In (OTP — No Aadhaar Required)",
+    "high_contrast": "High Contrast",
+    "large_text": "Large Text",
+    "lock_screen_privacy": "Lock-Screen Privacy",
+    "export_dpdp": "Export My Data (DPDP JSON)",
+    "delete_local": "Delete Local Account Data",
+    "export_done": "DPDP JSON export downloaded.",
+    "delete_done": "All local drafts and browser grievance data have been deleted."
+  },
+  "states": {
+    "loading": "Loading...",
+    "offline": "You are offline. Changes are saved locally and will sync when connected.",
+    "error_generic": "Something went wrong. Please try again.",
+    "retry": "Retry",
+    "skip_to_main": "Skip to main content",
+    "select_language": "Select interface language"
   }
 }

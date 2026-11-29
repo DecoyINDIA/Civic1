@@ -16,9 +16,14 @@ assert.equal(
   "Standalone civic1-admin-console.html must be removed",
 );
 
-// 2. Multilingual support (English, Hindi, Odia + extensible bundles)
-for (const locale of ["en", "hi", "or", "bn", "ta", "te", "mr"]) {
+// 2. Multilingual support (English, Hindi, Odia pilot + parked candidate bundles)
+for (const locale of ["en", "hi", "or"]) {
   const bundle = JSON.parse(fs.readFileSync(path.join(root, `packages/localization/${locale}.json`), "utf8"));
+  assert.equal(bundle.locale, locale);
+  assert.ok(bundle.nav.home && bundle.nav.explore && bundle.nav.report && bundle.nav.my_reports && bundle.nav.profile);
+}
+for (const locale of ["bn", "ta", "te", "mr"]) {
+  const bundle = JSON.parse(fs.readFileSync(path.join(root, `packages/localization/_candidates/${locale}.json`), "utf8"));
   assert.equal(bundle.locale, locale);
   assert.ok(bundle.nav.home && bundle.nav.explore && bundle.nav.report && bundle.nav.my_reports && bundle.nav.profile);
 }
