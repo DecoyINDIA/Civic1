@@ -1,7 +1,13 @@
 name: Security, Secret & Dependency Scanning
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
 jobs:
   secret-scan:
+    name: Gitleaks Secret Scan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -9,3 +15,56 @@ jobs:
           fetch-depth: 0
       - name: Gitleaks Secret Scan
         uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  rust-audit-sast:
+    name: Cargo Audit & Clippy SAST
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: taiki-e/install-action@cargo-audit
+      - name: Run cargo audit
+        run: cargo audit --file backend/Cargo.lock
+      - name: Run cargo clippy (SAST / lint)
+        run: cargo clippy --manifest-path backend/Cargo.toml --workspace --all-targets -- -D warnings
+
+  npm-audit-lint:
+    name: NPM Audit & Lint (web, admin, tests/web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Audit apps/web
+        working-directory: apps/web
+        run: npm audit --audit-level=high
+      - name: Lint apps/web
+        working-directory: apps/web
+        run: npm ci && npm run lint
+      - name: Audit apps/admin
+        working-directory: apps/admin
+        run: npm audit --audit-level=high
+      - name: Lint apps/admin
+        working-directory: apps/admin
+        run: npm ci && npm run lint
+      - name: Audit tests/web
+        working-directory: tests/web
+        run: npm audit --audit-level=high
+
+  python-audit-sast:
+    name: Python pip-audit & Bandit SAST
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Run pip-audit
+        run: uv run --with pip-audit pip-audit -r requirements.txt
+      - name: Run Bandit SAST on Python reference runtime
+        run: uv run --with bandit bandit -r tools/reference_py -ll
