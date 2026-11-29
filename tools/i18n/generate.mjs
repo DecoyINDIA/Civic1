@@ -123,6 +123,23 @@ export function renderAndroidStringsXml(bundle) {
     lines.push(`    <string name="page_${camelToSnake(k)}">${escapeAndroidXml(v)}</string>`);
   }
 
+  const extraSections = [
+    ["pilot", bundle.pilot_scope],
+    ["escalation", bundle.escalation_levels],
+    ["category", bundle.categories],
+    ["report", bundle.report_flow],
+    ["explore", bundle.explore_copy],
+    ["my_reports", bundle.my_reports_copy],
+    ["profile", bundle.profile_copy],
+    ["state", bundle.states],
+  ];
+  for (const [prefix, section] of extraSections) {
+    if (!section) continue;
+    for (const [k, v] of Object.entries(section)) {
+      lines.push(`    <string name="${prefix}_${camelToSnake(k)}">${escapeAndroidXml(v)}</string>`);
+    }
+  }
+
   lines.push("</resources>");
   return lines.join("\n") + "\n";
 }
@@ -175,6 +192,80 @@ export interface LocalizationBundle {
     reportTitle: string;
     myReportsTitle: string;
     profileTitle: string;
+  };
+  pilot_scope: {
+    badge: string;
+    description: string;
+    location_preset_label: string;
+    coordinate_privacy: string;
+  };
+  escalation_levels: {
+    level_a_label: string;
+    level_a_desc: string;
+    level_b_label: string;
+    level_b_desc: string;
+    level_c_label: string;
+    level_c_desc: string;
+    uncertainty_note: string;
+  };
+  categories: {
+    all: string;
+    roads_transport: string;
+    municipal_services: string;
+    water_sanitation: string;
+    electricity: string;
+  };
+  report_flow: {
+    title_label: string;
+    title_placeholder: string;
+    desc_label: string;
+    desc_placeholder: string;
+    visibility_label: string;
+    visibility_public: string;
+    visibility_private: string;
+    probable_authority: string;
+    submission_channel: string;
+    redacted_preview: string;
+    explicit_confirm: string;
+    validation_missing_fields: string;
+    validation_missing_confirm: string;
+    capture_photo: string;
+    use_gps: string;
+  };
+  explore_copy: {
+    privacy_notice: string;
+    filter_label: string;
+    live_feed_note: string;
+    offline_feed_note: string;
+    empty_state: string;
+  };
+  my_reports_copy: {
+    status_separation_note: string;
+    empty_state: string;
+    official_ref_pending: string;
+    official_ref_placeholder: string;
+    save_official_ref: string;
+    sync_now: string;
+  };
+  profile_copy: {
+    intro: string;
+    preferred_language: string;
+    sign_in_title: string;
+    high_contrast: string;
+    large_text: string;
+    lock_screen_privacy: string;
+    export_dpdp: string;
+    delete_local: string;
+    export_done: string;
+    delete_done: string;
+  };
+  states: {
+    loading: string;
+    offline: string;
+    error_generic: string;
+    retry: string;
+    skip_to_main: string;
+    select_language: string;
   };
 }
 
