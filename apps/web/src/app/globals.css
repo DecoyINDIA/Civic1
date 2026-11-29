@@ -238,3 +238,100 @@ textarea,
   background: var(--primary);
   color: var(--on-primary);
 }
+
+.offline-banner {
+  background: #fff4e5;
+  border-bottom: 2px solid var(--warning-border);
+  color: #4d2c00;
+  padding: 10px 18px;
+  font-size: 0.92rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.trust-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.stepper {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.step-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--surface-variant);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+
+.step-pill.active {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+.timeline {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0 0 0 18px;
+  border-left: 2px solid var(--border);
+}
+
+.timeline-step {
+  position: relative;
+  padding: 0 0 12px 14px;
+}
+
+.timeline-step::before {
+  content: "";
+  position: absolute;
+  left: -25px;
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--border);
+  border: 2px solid #ffffff;
+}
+
+.timeline-step.done::before {
+  background: var(--success);
+}
+
+.timeline-step.current::before {
+  background: var(--primary);
+}
+
+.map-container {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #edf5f8;
+  padding: 12px;
+  margin-top: 12px;
+}
+
+.map-svg {
+  width: 100%;
+  height: 240px;
+  display: block;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
