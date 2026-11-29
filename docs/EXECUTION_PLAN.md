@@ -149,7 +149,7 @@ External track (§6) runs in parallel from day 1 and gates F.
 
 | WP | Wave | Status | Session | PR | Review |
 |---|---|---|---|---|---|
-| A1 | 1 | Not started | — | — | — |
+| A1 | 1 | Done (merged) | wp-a1 | `57934cc` | APPROVE (verifier) |
 | A2 | 1 | Not started | — | — | — |
 | S1 | 1 | Not started | — | — | — |
 | B3 | 1 | Not started (needs Q2) | — | — | — |
