@@ -4,12 +4,13 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use chrono::Utc;
+use chrono::{DateTime, Duration, Utc};
 use civic1_domain::{
     approx_public_coord, classify_grievance, resolve_jurisdiction, validate_transition,
     BoundingBox, CategoryDef, GrievanceStatus, JurisdictionZones, SpecialCorridor, Visibility,
 };
 use civic1_integrations::{prepare_and_submit, AdapterError, AuthorityRecord, CapabilityLevel};
+use rand::{rngs::OsRng, Rng};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{
@@ -48,6 +49,7 @@ struct Store {
 }
 
 const MAX_OTP_ATTEMPTS: u32 = 5;
+const OTP_TTL_SECONDS: i64 = 300;
 
 #[derive(Clone, Serialize)]
 struct UserRecord {
@@ -63,6 +65,7 @@ struct UserRecord {
 struct OtpRecord {
     code: String,
     attempts: u32,
+    issued_at: DateTime<Utc>,
 }
 
 #[derive(Clone, Serialize)]
@@ -147,13 +150,9 @@ struct AuditEvent {
     occurred_at: String,
 }
 
-fn find_dataset(rel_path: &str) -> Option<String> {
-    let candidates = [
-        PathBuf::from(rel_path),
-        PathBuf::from("..").join(rel_path),
-        PathBuf::from("../..").join(rel_path),
-    ];
-    for p in candidates {
+fn find_dataset_in(roots: &[PathBuf], rel_path: &str) -> Option<String> {
+    for root in roots {
+        let p = root.join(rel_path);
         if let Ok(content) = fs::read_to_string(p) {
             return Some(content);
         }
@@ -189,14 +188,22 @@ fn default_zones() -> JurisdictionZones {
             SpecialCorridor {
                 id: "NH16_BHUBANESWAR".to_string(),
                 owner_authority_id: "IN-NAT-NHAI".to_string(),
-                keywords: vec!["nh-16".to_string(), "nh16".to_string(), "national highway 16".to_string()],
+                keywords: vec![
+                    "nh-16".to_string(),
+                    "nh16".to_string(),
+                    "national highway 16".to_string(),
+                ],
                 polyline_waypoints: vec![[20.2569, 85.7792], [20.2961, 85.8245], [20.321, 85.881]],
                 corridor_buffer_meters: 120.0,
             },
             SpecialCorridor {
                 id: "PWD_ARTERIAL_BHUBANESWAR".to_string(),
                 owner_authority_id: "IN-OD-WORKS-PWD".to_string(),
-                keywords: vec!["janpath".to_string(), "sachivalaya marg".to_string(), "pwd road".to_string()],
+                keywords: vec![
+                    "janpath".to_string(),
+                    "sachivalaya marg".to_string(),
+                    "pwd road".to_string(),
+                ],
                 polyline_waypoints: vec![[20.268, 85.843], [20.285, 85.844]],
                 corridor_buffer_meters: 100.0,
             },
@@ -205,68 +212,80 @@ fn default_zones() -> JurisdictionZones {
 }
 
 impl AppState {
-    fn new() -> Self {
-        let categories_raw: Value = find_dataset("datasets/categories/grievance_categories.json")
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_else(|| json!({ "categories": [] }));
+    fn try_new() -> Result<Self, String> {
+        let roots = [
+            PathBuf::from("."),
+            PathBuf::from(".."),
+            PathBuf::from("../.."),
+        ];
+        Self::try_new_in(&roots)
+    }
+
+    fn try_new_in(roots: &[PathBuf]) -> Result<Self, String> {
+        let categories_raw: Value =
+            find_dataset_in(roots, "datasets/categories/grievance_categories.json")
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_else(|| json!({ "categories": [] }));
         let categories: Vec<CategoryDef> = categories_raw
             .get("categories")
             .and_then(|v| serde_json::from_value(v.clone()).ok())
             .unwrap_or_default();
 
-        let authorities_raw: Value =
-            find_dataset("datasets/authorities/bhubaneswar_odisha_authorities.json")
-                .and_then(|s| serde_json::from_str(&s).ok())
-                .unwrap_or_else(|| json!({ "authorities": [] }));
+        let authorities_text = find_dataset_in(
+            roots,
+            "datasets/authorities/bhubaneswar_odisha_authorities.json",
+        )
+        .ok_or_else(|| {
+            "Failed to locate authorities dataset: datasets/authorities/bhubaneswar_odisha_authorities.json".to_string()
+        })?;
+
+        let authorities_raw: Value = serde_json::from_str(&authorities_text)
+            .map_err(|err| format!("Failed to parse authorities dataset: {err}"))?;
 
         let mut authorities = HashMap::new();
-        if let Some(arr) = authorities_raw.get("authorities").and_then(|v| v.as_array()) {
-            for item in arr {
-                if let (Some(id), Some(name), Some(level)) = (
-                    item.get("id").and_then(|v| v.as_str()),
-                    item.get("official_name").and_then(|v| v.as_str()),
-                    item.get("submission_capability_level").and_then(|v| v.as_str()),
-                ) {
-                    let email = item
-                        .get("verified_contacts")
-                        .and_then(|c| c.get("email"))
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string());
-                    let portal = item
-                        .get("official_grievance_portal")
-                        .and_then(|v| v.as_str())
-                        .map(|s| s.to_string());
-                    authorities.insert(
-                        id.to_string(),
-                        AuthorityRecord {
-                            id: id.to_string(),
-                            official_name: name.to_string(),
-                            submission_capability_level: parse_capability(level),
-                            verified_email: email,
-                            official_grievance_portal: portal,
-                        },
-                    );
-                }
+        let arr = authorities_raw
+            .get("authorities")
+            .and_then(|v| v.as_array())
+            .ok_or_else(|| "Authorities dataset is missing 'authorities' array".to_string())?;
+
+        for item in arr {
+            if let (Some(id), Some(name), Some(level)) = (
+                item.get("id").and_then(|v| v.as_str()),
+                item.get("official_name").and_then(|v| v.as_str()),
+                item.get("submission_capability_level")
+                    .and_then(|v| v.as_str()),
+            ) {
+                let email = item
+                    .get("verified_contacts")
+                    .and_then(|c| c.get("email"))
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string());
+                let portal = item
+                    .get("official_grievance_portal")
+                    .and_then(|v| v.as_str())
+                    .map(|s| s.to_string());
+                authorities.insert(
+                    id.to_string(),
+                    AuthorityRecord {
+                        id: id.to_string(),
+                        official_name: name.to_string(),
+                        submission_capability_level: parse_capability(level),
+                        verified_email: email,
+                        official_grievance_portal: portal,
+                    },
+                );
             }
         }
         if authorities.is_empty() {
-            authorities.insert(
-                "IN-OD-BBSR-BMC".to_string(),
-                AuthorityRecord {
-                    id: "IN-OD-BBSR-BMC".to_string(),
-                    official_name: "Bhubaneswar Municipal Corporation".to_string(),
-                    submission_capability_level: CapabilityLevel::B,
-                    verified_email: Some("grievance@bmc.gov.in".to_string()),
-                    official_grievance_portal: Some("https://sujog.odisha.gov.in/pgr".to_string()),
-                },
-            );
+            return Err("Authorities dataset contains no valid authority records".to_string());
         }
 
-        let zones: JurisdictionZones = find_dataset("datasets/jurisdictions/bhubaneswar_zones.json")
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_else(default_zones);
+        let zones: JurisdictionZones =
+            find_dataset_in(roots, "datasets/jurisdictions/bhubaneswar_zones.json")
+                .and_then(|s| serde_json::from_str(&s).ok())
+                .unwrap_or_else(default_zones);
 
-        Self {
+        Ok(Self {
             inner: Arc::new(RwLock::new(Store {
                 categories_raw,
                 categories,
@@ -287,7 +306,7 @@ impl AppState {
                 audit_logs: Vec::new(),
                 evidence_records: Vec::new(),
             })),
-        }
+        })
     }
 }
 
@@ -302,7 +321,10 @@ fn api_error(status: StatusCode, code: &str, message: &str) -> (StatusCode, Json
     )
 }
 
-fn extract_auth(headers: &HeaderMap, store: &Store) -> Result<(String, String), (StatusCode, Json<Value>)> {
+fn extract_auth(
+    headers: &HeaderMap,
+    store: &Store,
+) -> Result<(String, String), (StatusCode, Json<Value>)> {
     let hdr = headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
@@ -311,11 +333,20 @@ fn extract_auth(headers: &HeaderMap, store: &Store) -> Result<(String, String), 
         .strip_prefix("Bearer ")
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| api_error(StatusCode::UNAUTHORIZED, "unauthorized", "Missing Bearer token"))?;
-    let rec = store
-        .tokens
-        .get(token)
-        .ok_or_else(|| api_error(StatusCode::UNAUTHORIZED, "unauthorized", "Invalid or expired token"))?;
+        .ok_or_else(|| {
+            api_error(
+                StatusCode::UNAUTHORIZED,
+                "unauthorized",
+                "Missing Bearer token",
+            )
+        })?;
+    let rec = store.tokens.get(token).ok_or_else(|| {
+        api_error(
+            StatusCode::UNAUTHORIZED,
+            "unauthorized",
+            "Invalid or expired token",
+        )
+    })?;
     let user = store
         .users
         .get(&rec.user_id)
@@ -330,7 +361,14 @@ fn extract_auth(headers: &HeaderMap, store: &Store) -> Result<(String, String), 
     Ok((rec.user_id.clone(), rec.role.clone()))
 }
 
-fn record_audit(store: &mut Store, actor_id: Option<&str>, role: &str, action: &str, resource_type: &str, resource_id: &str) {
+fn record_audit(
+    store: &mut Store,
+    actor_id: Option<&str>,
+    role: &str,
+    action: &str,
+    resource_type: &str,
+    resource_id: &str,
+) {
     store.audit_logs.push(AuditEvent {
         id: Uuid::new_v4().to_string(),
         actor_user_id: actor_id.map(|s| s.to_string()),
@@ -362,6 +400,13 @@ fn default_channel() -> String {
     "phone_otp".to_string()
 }
 
+fn should_echo_dev_otp() -> bool {
+    matches!(
+        std::env::var("CIVIC1_ENV").as_deref(),
+        Ok("development") | Ok("test")
+    )
+}
+
 async fn otp_request(
     State(state): State<AppState>,
     Json(body): Json<OtpRequestBody>,
@@ -373,7 +418,7 @@ async fn otp_request(
             "Aadhaar is never required or accepted for Civic1 citizen registration.",
         ));
     }
-    let rand_val = (Uuid::new_v4().as_u128() % 900_000) + 100_000;
+    let rand_val: u32 = OsRng.gen_range(100_000..1_000_000);
     let code = format!("{rand_val:06}");
     let mut store = state.inner.write().expect("lock poisoned");
     store.otps.insert(
@@ -381,15 +426,16 @@ async fn otp_request(
         OtpRecord {
             code: code.clone(),
             attempts: 0,
+            issued_at: Utc::now(),
         },
     );
 
     let mut payload = json!({
         "identifier": body.identifier,
         "channel": body.channel,
-        "expires_in_seconds": 300
+        "expires_in_seconds": OTP_TTL_SECONDS
     });
-    if std::env::var("CIVIC1_ENV").as_deref() != Ok("production") {
+    if should_echo_dev_otp() {
         payload["dev_test_otp"] = json!(code);
     }
     Ok((StatusCode::ACCEPTED, Json(payload)))
@@ -410,6 +456,26 @@ async fn otp_verify(
     Json(body): Json<OtpVerifyBody>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
     let mut store = state.inner.write().expect("lock poisoned");
+    let is_expired = match store.otps.get(&body.identifier) {
+        Some(rec) => {
+            Utc::now().signed_duration_since(rec.issued_at) >= Duration::seconds(OTP_TTL_SECONDS)
+        }
+        None => {
+            return Err(api_error(
+                StatusCode::UNAUTHORIZED,
+                "invalid_otp",
+                "Invalid or expired OTP code.",
+            ));
+        }
+    };
+    if is_expired {
+        store.otps.remove(&body.identifier);
+        return Err(api_error(
+            StatusCode::UNAUTHORIZED,
+            "invalid_otp",
+            "Invalid or expired OTP code.",
+        ));
+    }
     let rec = store.otps.get_mut(&body.identifier).ok_or_else(|| {
         api_error(
             StatusCode::UNAUTHORIZED,
@@ -453,7 +519,9 @@ async fn otp_verify(
             status: "active".to_string(),
             created_at: Utc::now().to_rfc3339(),
         };
-        store.identifier_to_user.insert(body.identifier, uid.clone());
+        store
+            .identifier_to_user
+            .insert(body.identifier, uid.clone());
         store.users.insert(uid, rec.clone());
         rec
     };
@@ -548,7 +616,14 @@ async fn delete_profile(
         }
     }
     store.tokens.retain(|_, t| t.user_id != uid);
-    record_audit(&mut store, Some(&uid), &role, "dpdp_account_deleted", "user", &uid);
+    record_audit(
+        &mut store,
+        Some(&uid),
+        &role,
+        "dpdp_account_deleted",
+        "user",
+        &uid,
+    );
     Ok((
         StatusCode::ACCEPTED,
         Json(json!({
@@ -658,7 +733,10 @@ async fn create_grievance(
     if let Some(idem) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
         if let Some(existing_id) = store.idempotency_create.get(idem) {
             if let Some(existing) = store.grievances.get(existing_id) {
-                return Ok((StatusCode::CREATED, Json(serde_json::to_value(existing).unwrap())));
+                return Ok((
+                    StatusCode::CREATED,
+                    Json(serde_json::to_value(existing).unwrap()),
+                ));
             }
         }
     }
@@ -715,12 +793,24 @@ async fn create_grievance(
     };
 
     if let Some(idem) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
-        store.idempotency_create.insert(idem.to_string(), id.clone());
+        store
+            .idempotency_create
+            .insert(idem.to_string(), id.clone());
     }
     store.grievances.insert(id.clone(), rec.clone());
-    record_audit(&mut store, Some(&uid), &role, "grievance_created", "grievance", &id);
+    record_audit(
+        &mut store,
+        Some(&uid),
+        &role,
+        "grievance_created",
+        "grievance",
+        &id,
+    );
 
-    Ok((StatusCode::CREATED, Json(serde_json::to_value(rec).unwrap())))
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::to_value(rec).unwrap()),
+    ))
 }
 
 async fn list_my_grievances(
@@ -748,7 +838,10 @@ async fn get_grievance(
         .grievances
         .get(&id)
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
-    let is_admin = matches!(role.as_str(), "moderator" | "registry_admin" | "super_admin");
+    let is_admin = matches!(
+        role.as_str(),
+        "moderator" | "registry_admin" | "super_admin"
+    );
     if g.visibility == Visibility::Private && g.reporter_user_id != uid && !is_admin {
         return Err(api_error(
             StatusCode::FORBIDDEN,
@@ -786,9 +879,8 @@ async fn confirm_submit(
         ));
     }
 
-    validate_transition(g.internal_status, GrievanceStatus::Queued, None).map_err(|e| {
-        api_error(StatusCode::CONFLICT, "illegal_transition", &e.to_string())
-    })?;
+    validate_transition(g.internal_status, GrievanceStatus::Queued, None)
+        .map_err(|e| api_error(StatusCode::CONFLICT, "illegal_transition", &e.to_string()))?;
 
     let idem = headers
         .get("idempotency-key")
@@ -801,16 +893,26 @@ async fn confirm_submit(
         .authorities
         .get(&g.assigned_authority_id)
         .cloned()
-        .ok_or_else(|| api_error(StatusCode::INTERNAL_SERVER_ERROR, "missing_authority", "Authority missing"))?;
+        .ok_or_else(|| {
+            api_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "missing_authority",
+                "Authority missing",
+            )
+        })?;
 
     let mut seen = store.seen_submit_keys.clone();
     let res = prepare_and_submit(&auth, &idem, true, &mut seen).map_err(|e| match e {
-        AdapterError::CitizenConfirmationRequired => {
-            api_error(StatusCode::FORBIDDEN, "confirmation_required", "Citizen confirmation required")
-        }
-        AdapterError::DuplicateSubmission(k) => {
-            api_error(StatusCode::CONFLICT, "duplicate_submission", &format!("Duplicate submission for {k}"))
-        }
+        AdapterError::CitizenConfirmationRequired => api_error(
+            StatusCode::FORBIDDEN,
+            "confirmation_required",
+            "Citizen confirmation required",
+        ),
+        AdapterError::DuplicateSubmission(k) => api_error(
+            StatusCode::CONFLICT,
+            "duplicate_submission",
+            &format!("Duplicate submission for {k}"),
+        ),
     })?;
     store.seen_submit_keys = seen;
 
@@ -822,7 +924,14 @@ async fn confirm_submit(
     if let Some(rec) = store.grievances.get_mut(&id) {
         rec.internal_status = new_status;
     }
-    record_audit(&mut store, Some(&uid), &role, "grievance_confirmed_submit", "grievance", &id);
+    record_audit(
+        &mut store,
+        Some(&uid),
+        &role,
+        "grievance_confirmed_submit",
+        "grievance",
+        &id,
+    );
     Ok(Json(serde_json::to_value(res).unwrap()))
 }
 
@@ -845,7 +954,11 @@ async fn record_official_ref(
         .cloned()
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
     if g.reporter_user_id != uid {
-        return Err(api_error(StatusCode::FORBIDDEN, "forbidden", "Only reporting citizen can attach reference"));
+        return Err(api_error(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Only reporting citizen can attach reference",
+        ));
     }
     let trimmed = body.official_reference.trim().to_string();
     validate_transition(
@@ -853,7 +966,13 @@ async fn record_official_ref(
         GrievanceStatus::OfficiallyAcknowledged,
         Some(&trimmed),
     )
-    .map_err(|e| api_error(StatusCode::BAD_REQUEST, "invalid_transition", &e.to_string()))?;
+    .map_err(|e| {
+        api_error(
+            StatusCode::BAD_REQUEST,
+            "invalid_transition",
+            &e.to_string(),
+        )
+    })?;
 
     if let Some(rec) = store.grievances.get_mut(&id) {
         rec.internal_status = GrievanceStatus::OfficiallyAcknowledged;
@@ -901,10 +1020,24 @@ async fn escalate_handler(
         .cloned()
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
     if g.reporter_user_id != uid {
-        return Err(api_error(StatusCode::FORBIDDEN, "forbidden", "Only reporting citizen can escalate"));
+        return Err(api_error(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Only reporting citizen can escalate",
+        ));
     }
-    validate_transition(g.internal_status, GrievanceStatus::EscalationRequested, None)
-        .map_err(|e| api_error(StatusCode::BAD_REQUEST, "invalid_transition", &e.to_string()))?;
+    validate_transition(
+        g.internal_status,
+        GrievanceStatus::EscalationRequested,
+        None,
+    )
+    .map_err(|e| {
+        api_error(
+            StatusCode::BAD_REQUEST,
+            "invalid_transition",
+            &e.to_string(),
+        )
+    })?;
 
     if let Some(rec) = store.grievances.get_mut(&id) {
         rec.internal_status = GrievanceStatus::EscalationRequested;
@@ -936,15 +1069,24 @@ async fn verify_resolution_handler(
         .cloned()
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
     if g.reporter_user_id != uid {
-        return Err(api_error(StatusCode::FORBIDDEN, "forbidden", "Only reporting citizen can verify resolution"));
+        return Err(api_error(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Only reporting citizen can verify resolution",
+        ));
     }
     let target = if body.confirmed_resolved {
         GrievanceStatus::Resolved
     } else {
         GrievanceStatus::Disputed
     };
-    validate_transition(g.internal_status, target, None)
-        .map_err(|e| api_error(StatusCode::BAD_REQUEST, "invalid_transition", &e.to_string()))?;
+    validate_transition(g.internal_status, target, None).map_err(|e| {
+        api_error(
+            StatusCode::BAD_REQUEST,
+            "invalid_transition",
+            &e.to_string(),
+        )
+    })?;
     if let Some(rec) = store.grievances.get_mut(&id) {
         rec.internal_status = target;
     }
@@ -968,7 +1110,12 @@ async fn list_public_issues(
         .grievances
         .values()
         .filter(|g| g.visibility == Visibility::Public)
-        .filter(|g| q.category_id.as_ref().map(|c| c == &g.category_id).unwrap_or(true))
+        .filter(|g| {
+            q.category_id
+                .as_ref()
+                .map(|c| c == &g.category_id)
+                .unwrap_or(true)
+        })
         .map(|g| {
             json!({
                 "id": g.id,
@@ -999,20 +1146,33 @@ struct MapQuery {
     max_lon: f64,
 }
 
-fn default_min_lat() -> f64 { 20.15 }
-fn default_max_lat() -> f64 { 20.42 }
-fn default_min_lon() -> f64 { 85.70 }
-fn default_max_lon() -> f64 { 85.95 }
+fn default_min_lat() -> f64 {
+    20.15
+}
+fn default_max_lat() -> f64 {
+    20.42
+}
+fn default_min_lon() -> f64 {
+    85.70
+}
+fn default_max_lon() -> f64 {
+    85.95
+}
 
-async fn public_map(
-    State(state): State<AppState>,
-    Query(q): Query<MapQuery>,
-) -> Json<Value> {
+async fn public_map(State(state): State<AppState>, Query(q): Query<MapQuery>) -> Json<Value> {
     let store = state.inner.read().expect("lock poisoned");
     let mut buckets: HashMap<(i64, i64), Vec<Value>> = HashMap::new();
-    for g in store.grievances.values().filter(|g| g.visibility == Visibility::Public) {
-        let lat = g.public_latitude.unwrap_or_else(|| approx_public_coord(g.latitude));
-        let lon = g.public_longitude.unwrap_or_else(|| approx_public_coord(g.longitude));
+    for g in store
+        .grievances
+        .values()
+        .filter(|g| g.visibility == Visibility::Public)
+    {
+        let lat = g
+            .public_latitude
+            .unwrap_or_else(|| approx_public_coord(g.latitude));
+        let lon = g
+            .public_longitude
+            .unwrap_or_else(|| approx_public_coord(g.longitude));
         if (q.min_lat..=q.max_lat).contains(&lat) && (q.min_lon..=q.max_lon).contains(&lon) {
             let key = ((lat * 100.0).round() as i64, (lon * 100.0).round() as i64);
             buckets.entry(key).or_default().push(json!({
@@ -1061,11 +1221,21 @@ async fn confirm_public_issue(
         .get(&id)
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Issue not found"))?;
     if g.visibility != Visibility::Public {
-        return Err(api_error(StatusCode::FORBIDDEN, "forbidden", "Cannot confirm private grievance"));
+        return Err(api_error(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Cannot confirm private grievance",
+        ));
     }
-    let ctype = body.map(|b| b.0.confirmation_type).unwrap_or_else(default_confirm_type);
+    let ctype = body
+        .map(|b| b.0.confirmation_type)
+        .unwrap_or_else(default_confirm_type);
     store.confirmations.insert((id.clone(), uid, ctype.clone()));
-    let count = store.confirmations.iter().filter(|(gid, _, _)| gid == &id).count();
+    let count = store
+        .confirmations
+        .iter()
+        .filter(|(gid, _, _)| gid == &id)
+        .count();
     Ok(Json(json!({
         "grievance_id": id,
         "confirmation_type": ctype,
@@ -1091,14 +1261,22 @@ async fn add_public_comment(
         .get(&id)
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Issue not found"))?;
     if g.visibility != Visibility::Public {
-        return Err(api_error(StatusCode::FORBIDDEN, "forbidden", "Cannot comment on private grievance"));
+        return Err(api_error(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            "Cannot comment on private grievance",
+        ));
     }
 
     let lower = body.body.to_lowercase();
     let flagged = ["kill", "bomb", "doxx", "threaten", "harass"]
         .iter()
         .any(|t| lower.contains(t));
-    let mod_status = if flagged { "held_for_moderation" } else { "published" };
+    let mod_status = if flagged {
+        "held_for_moderation"
+    } else {
+        "published"
+    };
     let cid = Uuid::new_v4().to_string();
     let now = Utc::now().to_rfc3339();
     store.comments.push(CommentRecord {
@@ -1175,10 +1353,7 @@ async fn list_audit_logs(
 }
 
 fn decode_base64(input: &str) -> Result<Vec<u8>, &'static str> {
-    let clean: Vec<u8> = input
-        .bytes()
-        .filter(|b| !b.is_ascii_whitespace())
-        .collect();
+    let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     if clean.is_empty() || !clean.len().is_multiple_of(4) {
         return Err("Invalid base64 length");
     }
@@ -1222,7 +1397,10 @@ fn valid_magic_bytes(mime_type: &str, bytes: &[u8]) -> bool {
         "image/webp" => bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP",
         "application/pdf" => bytes.starts_with(b"%PDF-"),
         "audio/wav" => bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WAVE",
-        "audio/mpeg" => bytes.starts_with(b"ID3") || (bytes.len() >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0),
+        "audio/mpeg" => {
+            bytes.starts_with(b"ID3")
+                || (bytes.len() >= 2 && bytes[0] == 0xFF && (bytes[1] & 0xE0) == 0xE0)
+        }
         _ => false,
     }
 }
@@ -1266,9 +1444,8 @@ async fn upload_evidence(
         ));
     }
 
-    let raw = decode_base64(&body.content_base64).map_err(|msg| {
-        api_error(StatusCode::BAD_REQUEST, "invalid_evidence", msg)
-    })?;
+    let raw = decode_base64(&body.content_base64)
+        .map_err(|msg| api_error(StatusCode::BAD_REQUEST, "invalid_evidence", msg))?;
     if raw.is_empty() || raw.len() > 10 * 1024 * 1024 {
         return Err(api_error(
             StatusCode::BAD_REQUEST,
@@ -1295,7 +1472,10 @@ async fn upload_evidence(
         created_at: Utc::now().to_rfc3339(),
     };
     store.evidence_records.push(rec.clone());
-    Ok((StatusCode::CREATED, Json(serde_json::to_value(rec).unwrap())))
+    Ok((
+        StatusCode::CREATED,
+        Json(serde_json::to_value(rec).unwrap()),
+    ))
 }
 
 async fn admin_metrics(
@@ -1335,13 +1515,25 @@ fn build_router(state: AppState) -> Router {
         .route("/v1/categories", get(list_categories))
         .route("/v1/authorities", get(list_authorities))
         .route("/v1/classify", post(classify_handler))
-        .route("/v1/jurisdictions/resolve", post(resolve_jurisdiction_handler))
-        .route("/v1/grievances", post(create_grievance).get(list_my_grievances))
+        .route(
+            "/v1/jurisdictions/resolve",
+            post(resolve_jurisdiction_handler),
+        )
+        .route(
+            "/v1/grievances",
+            post(create_grievance).get(list_my_grievances),
+        )
         .route("/v1/grievances/:id", get(get_grievance))
         .route("/v1/grievances/:id/confirm-submit", post(confirm_submit))
-        .route("/v1/grievances/:id/official-reference", post(record_official_ref))
+        .route(
+            "/v1/grievances/:id/official-reference",
+            post(record_official_ref),
+        )
         .route("/v1/grievances/:id/escalate", post(escalate_handler))
-        .route("/v1/grievances/:id/verify-resolution", post(verify_resolution_handler))
+        .route(
+            "/v1/grievances/:id/verify-resolution",
+            post(verify_resolution_handler),
+        )
         .route("/v1/grievances/:id/evidence", post(upload_evidence))
         .route("/v1/public/issues", get(list_public_issues))
         .route("/v1/public/map", get(public_map))
@@ -1356,9 +1548,15 @@ fn build_router(state: AppState) -> Router {
 
 #[tokio::main]
 async fn main() {
-    let app = build_router(AppState::new());
+    let state = AppState::try_new().unwrap_or_else(|err| {
+        eprintln!("Fatal startup error: {err}");
+        std::process::exit(1);
+    });
+    let app = build_router(state);
     let addr = SocketAddr::from(([0, 0, 0, 0], 8080));
-    let listener = tokio::net::TcpListener::bind(addr).await.expect("bind failed");
+    let listener = tokio::net::TcpListener::bind(addr)
+        .await
+        .expect("bind failed");
     axum::serve(listener, app).await.expect("server error");
 }
 
@@ -1367,14 +1565,52 @@ mod tests {
     use super::*;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-    async fn spawn_test_server() -> SocketAddr {
+    static ENV_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+    struct EnvGuard {
+        _lock: tokio::sync::MutexGuard<'static, ()>,
+        key: &'static str,
+        prev: Option<String>,
+    }
+
+    impl EnvGuard {
+        async fn set(key: &'static str, val: Option<&str>) -> Self {
+            let lock = ENV_LOCK.lock().await;
+            let prev = std::env::var(key).ok();
+            match val {
+                Some(v) => std::env::set_var(key, v),
+                None => std::env::remove_var(key),
+            }
+            Self {
+                _lock: lock,
+                key,
+                prev,
+            }
+        }
+    }
+
+    impl Drop for EnvGuard {
+        fn drop(&mut self) {
+            match &self.prev {
+                Some(v) => std::env::set_var(self.key, v),
+                None => std::env::remove_var(self.key),
+            }
+        }
+    }
+
+    async fn spawn_test_server_with_state(state: AppState) -> SocketAddr {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
-        let app = build_router(AppState::new());
+        let app = build_router(state);
         tokio::spawn(async move {
             axum::serve(listener, app).await.unwrap();
         });
         addr
+    }
+
+    async fn spawn_test_server() -> SocketAddr {
+        let state = AppState::try_new().expect("datasets must load in test");
+        spawn_test_server_with_state(state).await
     }
 
     async fn http_request(
@@ -1415,6 +1651,7 @@ mod tests {
 
     #[tokio::test]
     async fn health_and_auth_and_grievance_lifecycle() {
+        let _env = EnvGuard::set("CIVIC1_ENV", Some("test")).await;
         let addr = spawn_test_server().await;
 
         let (st, health_body) = http_request(addr, "GET", "/v1/health", None, None).await;
@@ -1449,7 +1686,9 @@ mod tests {
             "POST",
             "/v1/auth/otp/verify",
             None,
-            Some(&format!(r#"{{"identifier":"9876543210","code":"{otp_code}"}}"#)),
+            Some(&format!(
+                r#"{{"identifier":"9876543210","code":"{otp_code}"}}"#
+            )),
         )
         .await;
         assert_eq!(st, 200);
@@ -1541,5 +1780,165 @@ mod tests {
         // Non-admin cannot read audit logs
         let (st, _) = http_request(addr, "GET", "/v1/admin/audit-logs", Some(&token), None).await;
         assert_eq!(st, 403);
+    }
+
+    #[tokio::test]
+    async fn otp_absent_when_env_unset() {
+        let _env = EnvGuard::set("CIVIC1_ENV", None).await;
+        let addr = spawn_test_server().await;
+
+        let (st, resp) = http_request(
+            addr,
+            "POST",
+            "/v1/auth/otp/request",
+            None,
+            Some(r#"{"identifier":"9111111111","channel":"phone_otp"}"#),
+        )
+        .await;
+        assert_eq!(st, 202);
+        assert!(resp.get("dev_test_otp").is_none());
+
+        // Misspelled/non-dev env also fails closed
+        std::env::set_var("CIVIC1_ENV", "prod");
+        let (st, resp_prod) = http_request(
+            addr,
+            "POST",
+            "/v1/auth/otp/request",
+            None,
+            Some(r#"{"identifier":"9111111112","channel":"phone_otp"}"#),
+        )
+        .await;
+        assert_eq!(st, 202);
+        assert!(resp_prod.get("dev_test_otp").is_none());
+
+        // Explicit development env echoes a 6-digit OTP
+        std::env::set_var("CIVIC1_ENV", "development");
+        let (st, resp_dev) = http_request(
+            addr,
+            "POST",
+            "/v1/auth/otp/request",
+            None,
+            Some(r#"{"identifier":"9111111113","channel":"phone_otp"}"#),
+        )
+        .await;
+        assert_eq!(st, 202);
+        let otp = resp_dev["dev_test_otp"]
+            .as_str()
+            .expect("dev_test_otp present");
+        assert_eq!(otp.len(), 6);
+        assert!(otp.chars().all(|c| c.is_ascii_digit()));
+        let parsed: u32 = otp.parse().unwrap();
+        assert!((100_000..1_000_000).contains(&parsed));
+    }
+
+    #[tokio::test]
+    async fn expired_otp_rejected() {
+        let _env = EnvGuard::set("CIVIC1_ENV", Some("test")).await;
+        let state = AppState::try_new().expect("datasets must load in test");
+        let addr = spawn_test_server_with_state(state.clone()).await;
+
+        let (st, otp_resp) = http_request(
+            addr,
+            "POST",
+            "/v1/auth/otp/request",
+            None,
+            Some(r#"{"identifier":"9222222222","channel":"phone_otp"}"#),
+        )
+        .await;
+        assert_eq!(st, 202);
+        let otp_code = otp_resp["dev_test_otp"].as_str().unwrap().to_string();
+
+        // Backdate issued_at past the 300s TTL
+        {
+            let mut store = state.inner.write().unwrap();
+            let rec = store.otps.get_mut("9222222222").unwrap();
+            rec.issued_at = Utc::now() - Duration::seconds(OTP_TTL_SECONDS + 1);
+        }
+
+        let (st, err_body) = http_request(
+            addr,
+            "POST",
+            "/v1/auth/otp/verify",
+            None,
+            Some(&format!(
+                r#"{{"identifier":"9222222222","code":"{otp_code}"}}"#
+            )),
+        )
+        .await;
+        assert_eq!(st, 401);
+        assert_eq!(err_body["error"], "invalid_otp");
+    }
+
+    #[tokio::test]
+    async fn reused_otp_rejected() {
+        let _env = EnvGuard::set("CIVIC1_ENV", Some("test")).await;
+        let addr = spawn_test_server().await;
+
+        let (st, otp_resp) = http_request(
+            addr,
+            "POST",
+            "/v1/auth/otp/request",
+            None,
+            Some(r#"{"identifier":"9333333333","channel":"phone_otp"}"#),
+        )
+        .await;
+        assert_eq!(st, 202);
+        let otp_code = otp_resp["dev_test_otp"].as_str().unwrap().to_string();
+
+        let (st, _) = http_request(
+            addr,
+            "POST",
+            "/v1/auth/otp/verify",
+            None,
+            Some(&format!(
+                r#"{{"identifier":"9333333333","code":"{otp_code}"}}"#
+            )),
+        )
+        .await;
+        assert_eq!(st, 200);
+
+        // Second verification with the same OTP must be rejected
+        let (st, err_body) = http_request(
+            addr,
+            "POST",
+            "/v1/auth/otp/verify",
+            None,
+            Some(&format!(
+                r#"{{"identifier":"9333333333","code":"{otp_code}"}}"#
+            )),
+        )
+        .await;
+        assert_eq!(st, 401);
+        assert_eq!(err_body["error"], "invalid_otp");
+    }
+
+    #[test]
+    fn missing_dataset_returns_startup_error() {
+        let missing = PathBuf::from("nonexistent_civic1_dataset_root_for_test");
+        let err = AppState::try_new_in(&[missing])
+            .err()
+            .expect("missing dataset must fail startup");
+        assert!(
+            err.contains("authorities dataset"),
+            "unexpected error: {err}"
+        );
+
+        // Invalid JSON in authorities dataset must also fail startup
+        let tmp_dir = std::env::temp_dir().join(format!("civic1_bad_ds_{}", Uuid::new_v4()));
+        let auth_dir = tmp_dir.join("datasets/authorities");
+        fs::create_dir_all(&auth_dir).unwrap();
+        fs::write(
+            auth_dir.join("bhubaneswar_odisha_authorities.json"),
+            "{not valid json",
+        )
+        .unwrap();
+        let parse_err = AppState::try_new_in(std::slice::from_ref(&tmp_dir))
+            .err()
+            .expect("invalid JSON dataset must fail startup");
+        assert!(
+            parse_err.contains("parse authorities dataset"),
+            "unexpected error: {parse_err}"
+        );
+        let _ = fs::remove_dir_all(&tmp_dir);
     }
 }
