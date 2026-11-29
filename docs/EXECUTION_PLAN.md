@@ -168,7 +168,8 @@ External track (§6) runs in parallel from day 1 and gates F.
 | D4 | 4 | Done (merged; human native hi/or review pending) | wp-d4-2 | `7ffb22b` | APPROVE (verifier) |
 | D3 | 4 | Done (merged) | wp-d3 | `c8cfa90` | APPROVE (verifier) |
 | E1 | 5 | Done (merged; live deploy gated on Q3 cloud credentials) | wp-e1 | `5b0b3f0` | APPROVE (verifier) |
-| E2–E3 | 5 | Blocked on Q3 cloud + Wave 4 | — | — | — |
+| E2 | 5 | Done (merged; live local PostGIS drill passed) | wp-e2 | `38c1a96` | APPROVE (verifier) |
+| E3 | 5 | In progress | — | — | — |
 | E4 | 5 | Done (merged; physical-device TalkBack & native hi/or review `PENDING_HUMAN_DEVICE_AUDIT`) | wp-e4-2 | `efea9e0` | APPROVE (verifier) |
 | E5 | 5 | Done (merged) | wp-e5 | `1580258` | APPROVE (verifier) |
 | F1–F4 | 6 | Blocked on Wave 5 + external track | — | — | — |
