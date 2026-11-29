@@ -149,29 +149,29 @@ External track (§6) runs in parallel from day 1 and gates F.
 
 | WP | Wave | Status | Session | PR | Review |
 |---|---|---|---|---|---|
-| A1 | 1 | Done (merged) | wp-a1 | `57934cc` | APPROVE (verifier) |
-| A2 | 1 | Done (merged) | wp-a2 | `8d9d9ab` | APPROVE (verifier) |
+| A1 | 1 | Done (merged) | wp-a1 | `9e86ca5` | APPROVE (verifier) |
+| A2 | 1 | Done (merged) | wp-a2 | `85f2321` | APPROVE (verifier) |
 | S1 | 1 | Done (merged) | wp-s1 | `a1d028f` | APPROVE (verifier) |
-| B3 | 1 | Done (merged) | wp-b3 | `df25c83` | APPROVE (verifier) |
-| B4 | 1 | Done (merged) | wp-b4 | `ad361e2` | APPROVE (verifier) |
-| B5 | 1 | Done (merged) | wp-b5-2 | `6d3b419` | APPROVE (verifier) |
-| B1 | 2 | Done (merged) | wp-b1 | `97dd854` | APPROVE (verifier) |
-| B2 | 2 | Done (merged) | wp-b2 | `774de62` | APPROVE (verifier) |
-| B6 | 2 | Done (merged) | wp-b6 | `2a248a9` | APPROVE (verifier) |
-| C1 | 3 | Done (merged) | wp-c1 | `b18fbe1` | APPROVE (verifier) |
-| C2 | 3 | Done (merged) | wp-c2 | `f672f8c` | APPROVE (verifier) |
+| B3 | 1 | Done (merged) | wp-b3 | `b9aa5ec` | APPROVE (verifier) |
+| B4 | 1 | Done (merged) | wp-b4 | `4b65ebe` | APPROVE (verifier) |
+| B5 | 1 | Done (merged) | wp-b5-2 | `3e28331` | APPROVE (verifier) |
+| B1 | 2 | Done (merged) | wp-b1 | `d568f0c` | APPROVE (verifier) |
+| B2 | 2 | Done (merged) | wp-b2 | `fcd2ae5` | APPROVE (verifier) |
+| B6 | 2 | Done (merged) | wp-b6 | `4751541` | APPROVE (verifier) |
+| C1 | 3 | Done (merged) | wp-c1 | `9426eba` | APPROVE (verifier) |
+| C2 | 3 | Done (merged) | wp-c2 | `f063db4` | APPROVE (verifier) |
 | C3 | 3 | Done (merged) | wp-c3 | `64fc9c4` | APPROVE (verifier) |
 | C5 | 3 | Done (merged) | wp-c5 | `7d41f1c` | APPROVE (verifier) |
 | C4 | 3 | Done (merged) | wp-c4-2 | `551aa9f` | APPROVE (verifier) |
-| D1 | 4 | Done (merged) | wp-d1 | `649f32e` | APPROVE (verifier) |
-| D2 | 4 | Done (merged) | wp-d2 | `2b1c773` | APPROVE (verifier) |
-| D4 | 4 | Done (merged; human native hi/or review pending) | wp-d4-2 | `7ffb22b` | APPROVE (verifier) |
-| D3 | 4 | Done (merged) | wp-d3 | `c8cfa90` | APPROVE (verifier) |
-| E1 | 5 | Done (merged; live deploy gated on Q3 cloud credentials) | wp-e1 | `5b0b3f0` | APPROVE (verifier) |
+| D1 | 4 | Done (merged) | wp-d1 | `16bca73` | APPROVE (verifier) |
+| D2 | 4 | Done (merged) | wp-d2 | `953d28b` | APPROVE (verifier) |
+| D4 | 4 | Done (merged; human native hi/or review pending) | wp-d4-2 | `629a9a1` | APPROVE (verifier) |
+| D3 | 4 | Done (merged) | wp-d3 | `9807669` | APPROVE (verifier) |
+| E1 | 5 | Done (merged; live deploy gated on Q3 cloud credentials) | wp-e1 | `7c52ae5` | APPROVE (verifier) |
 | E2 | 5 | Done (merged; live local PostGIS drill passed) | wp-e2 | `38c1a96` | APPROVE (verifier) |
 | E3 | 5 | Done (merged; staging `k6` & Android cold-start `PENDING_PHYSICAL_DEVICE`) | wp-e3 | `f378fdb` | APPROVE (verifier) |
 | E4 | 5 | Done (merged; physical-device TalkBack & native hi/or review `PENDING_HUMAN_DEVICE_AUDIT`) | wp-e4-2 | `efea9e0` | APPROVE (verifier) |
-| E5 | 5 | Done (merged) | wp-e5 | `1580258` | APPROVE (verifier) |
+| E5 | 5 | Done (merged) | wp-e5 | `bb9a615` | APPROVE (verifier) |
 | F1 | 6 | Done (merged; `PENDING_EXTERNAL_PENTEST`) | wp-f1 | `46bbe33` | APPROVE (verifier) |
 | F2 | 6 | Done (merged; `PENDING_COUNSEL_SIGN_OFF`) | wp-f2 | `8af7186` | APPROVE (verifier) |
 | F3 | 6 | Done (merged; `PENDING_PLAY_CONSOLE_AND_KEYSTORE`) | wp-f3 | `d3fbe77` | APPROVE (verifier) |

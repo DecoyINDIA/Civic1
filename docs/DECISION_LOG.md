@@ -21,3 +21,7 @@
 - **Status:** Accepted
 - **Context:** Maintaining two active backend runtimes in `backend/` risked behavioral drift and duplicated Phase C persistence/auth/outbox work. Decision Q1 selected Rust (`backend/api`, `backend/domain`, `backend/integrations`, `backend/workers`) as the single canonical backend.
 - **Decision:** Freeze the Python reference runtime at `tools/reference_py/` as a non-production test oracle. Shared domain behavior (20-case Bhubaneswar/Odisha routing benchmark, 21-state machine transitions, PII redaction, public coordinate rounding, and deterministic classification/emergency detection) is specified in language-agnostic golden fixtures under `tests/conformance/*.json` and verified against both `tools/reference_py/` (`pytest`) and `civic1-domain` (`cargo test --workspace`). New production features and Phase C persistence/auth/evidence/outbox work target Rust only.
+
+## ADR-006 — Post-review remediation of release-gate claims (2026-11-29)
+- **Decision:** Independent validation found local pass but unconfirmed CI/Postgres evidence, fmt drift, and a broken `verify` Android target. These were fixed; G1 is restated as "PASS (Local) / CI-UNCONFIRMED". Postgres integration tests fail when `CI` is set without `DATABASE_URL`.
+- **Open:** live-API Playwright run, Android emulator test, authority contact re-verification, DR drill re-run with migrations 0001-0005 (needs Docker).

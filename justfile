@@ -36,8 +36,8 @@ i18n:
 # Android JVM unit tests
 [windows]
 android:
-    apps/android/gradlew.bat -p apps/android testDebugUnitTest --console=plain
+    apps/android/gradlew.bat -p apps/android testLocalDebugUnitTest --console=plain
 
 [unix]
 android:
-    ./apps/android/gradlew -p apps/android testDebugUnitTest --console=plain
+    ./apps/android/gradlew -p apps/android testLocalDebugUnitTest --console=plain

@@ -3,13 +3,8 @@ use std::{io::Cursor, sync::Arc};
 use axum::{body::Body, Router};
 use base64::{engine::general_purpose::STANDARD, Engine as _};
 use civic1_api::{
-    auth::JwtKeyRing,
-    config::OTP_REQUEST_RATE_LIMIT_MAX,
-    otp::LogOnlyDevOtpProvider,
-    repo::hash_identifier,
-    routes::build_router,
-    scanner::EICAR_SIGNATURE,
-    state::AppState,
+    auth::JwtKeyRing, config::OTP_REQUEST_RATE_LIMIT_MAX, otp::LogOnlyDevOtpProvider,
+    repo::hash_identifier, routes::build_router, scanner::EICAR_SIGNATURE, state::AppState,
 };
 use civic1_domain::{approx_public_coord, validate_transition, GrievanceStatus};
 use http::{Method, Request, StatusCode};
@@ -93,7 +88,12 @@ async fn send_json_with_headers(
     (status, val)
 }
 
-async fn create_user_token(state: &AppState, phone: &str, role: &str, name: &str) -> (Uuid, String) {
+async fn create_user_token(
+    state: &AppState,
+    phone: &str,
+    role: &str,
+    name: &str,
+) -> (Uuid, String) {
     let id_hash = hash_identifier(phone);
     let user = state
         .repo
@@ -338,7 +338,10 @@ async fn dpdp_data_export_and_account_deletion_parity() {
     assert_eq!(g_after.id, gid);
     assert!(!g_after.original_description.contains("9861012345"));
     assert_eq!(g_after.original_description, "[REDACTED_DELETED_USER]");
-    assert_eq!(g_after.public_redacted_description, "[REDACTED_DELETED_USER]");
+    assert_eq!(
+        g_after.public_redacted_description,
+        "[REDACTED_DELETED_USER]"
+    );
     assert_eq!(g_after.latitude, approx_public_coord(20.289765));
     assert_eq!(g_after.longitude, approx_public_coord(85.847321));
 }
@@ -347,15 +350,20 @@ async fn dpdp_data_export_and_account_deletion_parity() {
 async fn rbac_denial_for_citizen_and_access_for_moderator_parity() {
     let state = AppState::try_new_in_memory().await.unwrap();
     let router = build_router(state.clone());
-    let (_, citizen_tok) =
-        create_user_token(&state, "+919861000040", "citizen", "Citizen").await;
-    let (_, mod_tok) =
-        create_user_token(&state, "+919861000041", "moderator", "Moderator").await;
+    let (_, citizen_tok) = create_user_token(&state, "+919861000040", "citizen", "Citizen").await;
+    let (_, mod_tok) = create_user_token(&state, "+919861000041", "moderator", "Moderator").await;
 
-    for path in ["/v1/moderation/cases", "/v1/admin/audit-logs", "/v1/admin/metrics"] {
-        let (st_cit, _) =
-            send_json(&router, Method::GET, path, Some(&citizen_tok), None).await;
-        assert_eq!(st_cit, StatusCode::FORBIDDEN, "citizen must be denied {path}");
+    for path in [
+        "/v1/moderation/cases",
+        "/v1/admin/audit-logs",
+        "/v1/admin/metrics",
+    ] {
+        let (st_cit, _) = send_json(&router, Method::GET, path, Some(&citizen_tok), None).await;
+        assert_eq!(
+            st_cit,
+            StatusCode::FORBIDDEN,
+            "citizen must be denied {path}"
+        );
 
         let (st_mod, _) = send_json(&router, Method::GET, path, Some(&mod_tok), None).await;
         assert_eq!(st_mod, StatusCode::OK, "moderator must access {path}");
@@ -366,9 +374,10 @@ async fn rbac_denial_for_citizen_and_access_for_moderator_parity() {
 async fn auth_no_otp_echo_aadhaar_reject_lockout_rate_limit_and_token_validation_parity() {
     let _env = EnvGuard::set_many(&[("CIVIC1_ENV", Some("production"))]).await;
     let dev_provider = Arc::new(LogOnlyDevOtpProvider::new());
-    let state = AppState::try_new_in_memory_with_auth(JwtKeyRing::dev_default(), dev_provider.clone())
-        .await
-        .unwrap();
+    let state =
+        AppState::try_new_in_memory_with_auth(JwtKeyRing::dev_default(), dev_provider.clone())
+            .await
+            .unwrap();
     let router = build_router(state.clone());
 
     // 1. Aadhaar channel explicitly rejected
@@ -389,8 +398,7 @@ async fn auth_no_otp_echo_aadhaar_reject_lockout_rate_limit_and_token_validation
         .jwt_keys
         .sign_access_token(uid, "citizen", sid, -10)
         .unwrap();
-    let (st_exp, _) =
-        send_json(&router, Method::GET, "/v1/profile", Some(&expired), None).await;
+    let (st_exp, _) = send_json(&router, Method::GET, "/v1/profile", Some(&expired), None).await;
     assert_eq!(st_exp, StatusCode::UNAUTHORIZED);
 
     let valid = state
@@ -402,8 +410,7 @@ async fn auth_no_otp_echo_aadhaar_reject_lockout_rate_limit_and_token_validation
     } else {
         format!("{}AA", &valid[..valid.len() - 2])
     };
-    let (st_tamp, _) =
-        send_json(&router, Method::GET, "/v1/profile", Some(&tampered), None).await;
+    let (st_tamp, _) = send_json(&router, Method::GET, "/v1/profile", Some(&tampered), None).await;
     assert_eq!(st_tamp, StatusCode::UNAUTHORIZED);
 
     // 3. Prod mode does not echo OTP & 5 failed attempts trigger lockout
@@ -480,7 +487,13 @@ async fn auth_no_otp_echo_aadhaar_reject_lockout_rate_limit_and_token_validation
     )
     .await;
     assert_eq!(st_r1, StatusCode::ACCEPTED);
-    let code1 = dev_provider.dispatched_records().await.last().unwrap().code.clone();
+    let code1 = dev_provider
+        .dispatched_records()
+        .await
+        .last()
+        .unwrap()
+        .code
+        .clone();
     let (st_v1, v1) = send_json(
         &router,
         Method::POST,
@@ -500,7 +513,13 @@ async fn auth_no_otp_echo_aadhaar_reject_lockout_rate_limit_and_token_validation
     )
     .await;
     assert_eq!(st_r2, StatusCode::ACCEPTED);
-    let code2 = dev_provider.dispatched_records().await.last().unwrap().code.clone();
+    let code2 = dev_provider
+        .dispatched_records()
+        .await
+        .last()
+        .unwrap()
+        .code
+        .clone();
     let (st_v2, v2) = send_json(
         &router,
         Method::POST,

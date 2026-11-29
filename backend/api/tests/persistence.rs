@@ -354,12 +354,14 @@ async fn http_req(
 
 #[tokio::test]
 async fn postgres_repository_migrations_parity_and_http_e2e() {
-    let Ok(db_url) = std::env::var("DATABASE_URL") else {
-        eprintln!("Skipping Postgres integration test: DATABASE_URL is not set");
-        return;
-    };
+    let db_url = std::env::var("DATABASE_URL").unwrap_or_default();
     if db_url.trim().is_empty() {
-        eprintln!("Skipping Postgres integration test: DATABASE_URL is empty");
+        // Never skip silently in CI: a missing database must fail the build.
+        assert!(
+            std::env::var("CI").is_err(),
+            "DATABASE_URL must be set in CI so Postgres integration tests actually run"
+        );
+        eprintln!("Skipping Postgres integration test: DATABASE_URL is not set (local run)");
         return;
     }
 
