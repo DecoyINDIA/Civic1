@@ -173,6 +173,6 @@ External track (§6) runs in parallel from day 1 and gates F.
 | E4 | 5 | Done (merged; physical-device TalkBack & native hi/or review `PENDING_HUMAN_DEVICE_AUDIT`) | wp-e4-2 | `efea9e0` | APPROVE (verifier) |
 | E5 | 5 | Done (merged) | wp-e5 | `1580258` | APPROVE (verifier) |
 | F1 | 6 | Done (merged; `PENDING_EXTERNAL_PENTEST`) | wp-f1 | `46bbe33` | APPROVE (verifier) |
-| F2 | 6 | In progress | — | — | — |
+| F2 | 6 | Done (merged; `PENDING_COUNSEL_SIGN_OFF`) | wp-f2 | `8af7186` | APPROVE (verifier) |
 | F3 | 6 | Done (merged; `PENDING_PLAY_CONSOLE_AND_KEYSTORE`) | wp-f3 | `d3fbe77` | APPROVE (verifier) |
-| F4 | 6 | Blocked on F2 + external track | — | — | — |
+| F4 | 6 | Ready (F2 done; external track gates remain) | — | — | — |
