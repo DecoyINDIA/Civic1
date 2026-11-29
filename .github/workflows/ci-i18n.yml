@@ -1,0 +1,14 @@
+name: Localization Parity & Drift Check
+on: [push, pull_request]
+jobs:
+  i18n-ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Check i18n key parity and generated output drift
+        run: node tools/i18n/generate.mjs --check
+      - name: Run i18n generator unit tests
+        run: node tools/i18n/test_i18n.mjs

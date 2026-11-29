@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED FILE — DO NOT EDIT DIRECTLY. Run: node tools/i18n/generate.mjs -->
 <resources>
     <string name="app_name">Civic1</string>
     <string name="nav_home">Home</string>
@@ -8,6 +9,23 @@
     <string name="nav_profile">Profile</string>
     <string name="action_report_issue">Report an Issue</string>
     <string name="action_confirm_submit">Confirm &amp; Submit</string>
-    <string name="disclosure_independent">Civic1 is an independent citizen platform by Xolver and is not affiliated with any government agency.</string>
-    <string name="disclosure_emergency">Civic1 is not an emergency service. Call 112 (Emergency), 108 (Ambulance), or 1912 (Electricity Hazard) immediately.</string>
+    <string name="action_save_draft">Save Offline Draft</string>
+    <string name="action_verify_resolution">Verify Resolution</string>
+    <string name="action_confirm_issue">Confirm Issue</string>
+    <string name="action_follow">Follow</string>
+    <string name="disclosure_independent">Civic1 is an independent citizen platform and is not affiliated with any government agency.</string>
+    <string name="disclosure_emergency">Civic1 is not an emergency service. For immediate danger, call 112 (Emergency), 108 (Ambulance), or 1912 (Electricity Hazard).</string>
+    <string name="disclosure_no_guarantee">Submitting a grievance prepares or transmits your report through available channels; Civic1 cannot guarantee government action.</string>
+    <string name="trust_citizen_reported">Citizen Reported</string>
+    <string name="trust_community_confirmed">Community Confirmed</string>
+    <string name="trust_moderated">Moderated</string>
+    <string name="trust_officially_acknowledged">Officially Acknowledged</string>
+    <string name="trust_authority_reported_resolution">Authority Reported Resolution</string>
+    <string name="trust_citizen_verified_resolution">Citizen Verified Resolution</string>
+    <string name="page_home_title">One citizen. One app. The right authority.</string>
+    <string name="page_home_subtitle">Report public infrastructure issues in Bhubaneswar, Odisha in English, Hindi, or Odia in 30–60 seconds.</string>
+    <string name="page_explore_title">Explore Public Civic Issues (Bhubaneswar)</string>
+    <string name="page_report_title">Report an Issue (30–60s Guided Flow)</string>
+    <string name="page_my_reports_title">My Reports &amp; Offline Drafts</string>
+    <string name="page_profile_title">Profile, Accessibility &amp; DPDP Controls</string>
 </resources>

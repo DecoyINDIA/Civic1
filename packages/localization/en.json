@@ -1,5 +1,7 @@
 {
   "locale": "en",
+  "locale_name": "English",
+  "app_name": "Civic1",
   "nav": {
     "home": "Home",
     "explore": "Explore",
@@ -27,5 +29,13 @@
     "officially_acknowledged": "Officially Acknowledged",
     "authority_reported_resolution": "Authority Reported Resolution",
     "citizen_verified_resolution": "Citizen Verified Resolution"
+  },
+  "page_copy": {
+    "homeTitle": "One citizen. One app. The right authority.",
+    "homeSubtitle": "Report public infrastructure issues in Bhubaneswar, Odisha in English, Hindi, or Odia in 30–60 seconds.",
+    "exploreTitle": "Explore Public Civic Issues (Bhubaneswar)",
+    "reportTitle": "Report an Issue (30–60s Guided Flow)",
+    "myReportsTitle": "My Reports & Offline Drafts",
+    "profileTitle": "Profile, Accessibility & DPDP Controls"
   }
 }
