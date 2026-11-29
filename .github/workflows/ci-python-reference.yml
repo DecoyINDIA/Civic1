@@ -5,8 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.11"
-      - name: Run full unit, integration, routing benchmark, security, and privacy tests
-        run: python3 -m unittest discover -s tests -p "test_*.py" -v
+          enable-cache: true
+      - uses: extractions/setup-just@v2
+      - name: Run full unit, integration, routing benchmark, security, conformance, and privacy tests
+        run: just python

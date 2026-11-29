@@ -9,6 +9,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Build Debug APK & Run Unit Tests
+      - uses: extractions/setup-just@v2
+      - name: Run Android Unit Tests
+        run: just android
+      - name: Build Debug APK & Run Lint
         working-directory: apps/android
-        run: ./gradlew testDebugUnitTest assembleDebug lintDebug
+        run: ./gradlew assembleDebug lintDebug --console=plain
