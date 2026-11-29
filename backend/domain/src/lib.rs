@@ -318,19 +318,19 @@ pub fn redact_pii(text: &str) -> (String, Vec<String>) {
                 j += 1;
             }
             let normalized = digits.strip_prefix("91").filter(|d| d.len() == 10).unwrap_or(&digits);
-            if digits.len() == 12 {
-                if !indicators.iter().any(|x| x == "aadhaar_like_id") {
-                    indicators.push("aadhaar_like_id".to_string());
-                }
-                out.push_str("[REDACTED_AADHAAR_LIKE_ID]");
-                i = j;
-                continue;
-            }
             if normalized.len() == 10 && normalized.starts_with(['6', '7', '8', '9']) {
                 if !indicators.iter().any(|x| x == "phone_number") {
                     indicators.push("phone_number".to_string());
                 }
                 out.push_str("[REDACTED_PHONE_NUMBER]");
+                i = j;
+                continue;
+            }
+            if digits.len() == 12 {
+                if !indicators.iter().any(|x| x == "aadhaar_like_id") {
+                    indicators.push("aadhaar_like_id".to_string());
+                }
+                out.push_str("[REDACTED_AADHAAR_LIKE_ID]");
                 i = j;
                 continue;
             }

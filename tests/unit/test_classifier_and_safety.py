@@ -1,5 +1,5 @@
 import unittest
-from backend.runtime_py.classifier import HybridGrievanceClassifier
+from tools.reference_py.classifier import HybridGrievanceClassifier
 
 
 class TestClassifierAndSafety(unittest.TestCase):

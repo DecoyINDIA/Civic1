@@ -21,7 +21,7 @@ class TestOpenApiAndDatasetIntegrity(unittest.TestCase):
                 )
 
     def test_openapi_core_paths_implemented_in_server(self):
-        server_src = (ROOT / "backend/runtime_py/server.py").read_text(encoding="utf-8")
+        server_src = (ROOT / "tools/reference_py/server.py").read_text(encoding="utf-8")
         for endpoint in [
             "/v1/health",
             "/v1/auth/otp/request",

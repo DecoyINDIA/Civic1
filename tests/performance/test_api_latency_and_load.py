@@ -3,7 +3,7 @@ import threading
 import time
 import unittest
 from urllib.request import Request, urlopen
-from backend.runtime_py.server import create_server
+from tools.reference_py.server import create_server
 
 
 class TestApiLatencyGateG7(unittest.TestCase):

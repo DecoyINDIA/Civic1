@@ -1,8 +1,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from backend.runtime_py.storage import Civic1Store
-from backend.runtime_py.operations import backup_sqlite_db, restore_sqlite_db
+from tools.reference_py.storage import Civic1Store
+from tools.reference_py.operations import backup_sqlite_db, restore_sqlite_db
 
 
 class TestDisasterRecoveryBackupRestore(unittest.TestCase):
