@@ -46,7 +46,7 @@ struct InMemoryState {
     confirmations: HashSet<(Uuid, Uuid, String)>,
     comments: Vec<CommentRecord>,
     moderation_cases: Vec<ModerationCase>,
-    evidence: Vec<EvidenceRecord>,
+    evidence: Vec<(EvidenceRecord, String)>,
     notifications: Vec<NotificationRecord>,
     audit_logs: Vec<AuditEvent>,
 }
@@ -736,10 +736,22 @@ impl Repository for InMemoryRepository {
             filename: input.filename,
             mime_type: input.mime_type,
             size_bytes: input.size_bytes,
+            exif_stripped: input.exif_stripped,
+            malware_scan_status: input.malware_scan_status,
             created_at: Utc::now().to_rfc3339(),
         };
-        st.evidence.push(rec.clone());
+        st.evidence.push((rec.clone(), input.private_object_key));
         Ok(rec)
+    }
+
+    async fn get_evidence(&self, id: Uuid) -> Result<Option<(EvidenceRecord, String)>, RepoError> {
+        let st = self.state.read().await;
+        let id_str = id.to_string();
+        Ok(st
+            .evidence
+            .iter()
+            .find(|(rec, _)| rec.id == id_str)
+            .cloned())
     }
 
     async fn add_notification(

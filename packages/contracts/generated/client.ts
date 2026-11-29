@@ -109,6 +109,10 @@ export class Civic1ApiClient {
     return this.request<EvidenceRecord>(`/v1/grievances/${encodeURIComponent(id)}/evidence`, { method: "POST", body: JSON.stringify(body) });
   }
 
+  fetchEvidence(id: string): Promise<Record<string, unknown>> {
+    return this.request<Record<string, unknown>>(`/v1/evidence/${encodeURIComponent(id)}`, { method: "GET" });
+  }
+
   listNotifications(): Promise<NotificationsResponse> {
     return this.request<NotificationsResponse>(`/v1/notifications`, { method: "GET" });
   }

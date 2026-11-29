@@ -46,6 +46,11 @@ pub const REQUIRED_COLUMNS: &[(&str, &str)] = &[
     ("evidence", "filename"),
     ("evidence", "mime_type"),
     ("evidence", "size_bytes"),
+    ("evidence", "exif_stripped"),
+    ("evidence", "malware_scan_status"),
+    ("evidence", "quarantined_reason"),
+    ("evidence", "scanned_at"),
+    ("evidence", "storage_backend"),
     ("notification_deliveries", "read_flag"),
 ];
 
@@ -1397,10 +1402,12 @@ impl Repository for PostgresRepository {
             r#"
             INSERT INTO evidence (
                 id, grievance_id, uploader_user_id, media_type,
-                private_object_key, sha256_hash, filename, mime_type, size_bytes
+                private_object_key, sha256_hash, filename, mime_type, size_bytes,
+                exif_stripped, malware_scan_status, quarantined_reason, scanned_at, storage_backend
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-            RETURNING id, grievance_id, uploader_user_id, filename, mime_type, size_bytes, created_at
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW(), $13)
+            RETURNING id, grievance_id, uploader_user_id, filename, mime_type, size_bytes,
+                      exif_stripped, malware_scan_status, created_at
             "#,
         )
         .bind(input.id)
@@ -1412,6 +1419,10 @@ impl Repository for PostgresRepository {
         .bind(&input.filename)
         .bind(&input.mime_type)
         .bind(input.size_bytes as i64)
+        .bind(input.exif_stripped)
+        .bind(&input.malware_scan_status)
+        .bind(&input.quarantined_reason)
+        .bind(&input.storage_backend)
         .fetch_one(&self.pool)
         .await?;
 
@@ -1427,8 +1438,48 @@ impl Repository for PostgresRepository {
             filename: row.get("filename"),
             mime_type: row.get("mime_type"),
             size_bytes: size_bytes as usize,
+            exif_stripped: row.get("exif_stripped"),
+            malware_scan_status: row.get("malware_scan_status"),
             created_at: created_at.to_rfc3339(),
         })
+    }
+
+    async fn get_evidence(&self, id: Uuid) -> Result<Option<(EvidenceRecord, String)>, RepoError> {
+        let row = sqlx::query(
+            r#"
+            SELECT id, grievance_id, uploader_user_id, filename, mime_type, size_bytes,
+                   exif_stripped, malware_scan_status, private_object_key, created_at
+            FROM evidence
+            WHERE id = $1
+            "#,
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        let Some(row) = row else {
+            return Ok(None);
+        };
+        let ev_id: Uuid = row.get("id");
+        let gid: Uuid = row.get("grievance_id");
+        let u_uid: Uuid = row.get("uploader_user_id");
+        let size_bytes: i64 = row.get("size_bytes");
+        let created_at: DateTime<Utc> = row.get("created_at");
+        let key: String = row.get("private_object_key");
+        Ok(Some((
+            EvidenceRecord {
+                id: ev_id.to_string(),
+                grievance_id: gid.to_string(),
+                uploader_user_id: u_uid.to_string(),
+                filename: row.get("filename"),
+                mime_type: row.get("mime_type"),
+                size_bytes: size_bytes as usize,
+                exif_stripped: row.get("exif_stripped"),
+                malware_scan_status: row.get("malware_scan_status"),
+                created_at: created_at.to_rfc3339(),
+            },
+            key,
+        )))
     }
 
     async fn add_notification(

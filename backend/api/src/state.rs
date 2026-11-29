@@ -8,6 +8,8 @@ use crate::{
     config::{default_zones, find_dataset_in, parse_capability},
     otp::{select_otp_provider_from_env, LogOnlyDevOtpProvider, OtpProvider},
     repo::{AuthoritySeed, CategorySeed, InMemoryRepository, PostgresRepository, Repository},
+    scanner::{malware_scanner_from_env, EicarTestScanner, MalwareScanner},
+    storage::{object_store_from_env, EvidenceObjectStore, InMemoryObjectStore},
 };
 
 pub struct ReferenceData {
@@ -169,6 +171,8 @@ pub struct AppState {
     pub refs: Arc<ReferenceData>,
     pub jwt_keys: Arc<JwtKeyRing>,
     pub otp_provider: Arc<dyn OtpProvider>,
+    pub object_store: Arc<dyn EvidenceObjectStore>,
+    pub malware_scanner: Arc<dyn MalwareScanner>,
 }
 
 impl AppState {
@@ -187,6 +191,8 @@ impl AppState {
         let jwt_keys = Arc::new(JwtKeyRing::from_env()?);
         let otp_provider = select_otp_provider_from_env()
             .map_err(|e| format!("OTP provider configuration error: {e}"))?;
+        let object_store = object_store_from_env()?;
+        let malware_scanner = malware_scanner_from_env()?;
 
         let refs = Arc::new(ReferenceData::load_default()?);
         let pg = PostgresRepository::connect(&database_url)
@@ -207,6 +213,8 @@ impl AppState {
             refs,
             jwt_keys,
             otp_provider,
+            object_store,
+            malware_scanner,
         })
     }
 
@@ -223,6 +231,8 @@ impl AppState {
             refs,
             jwt_keys: Arc::new(JwtKeyRing::dev_default()),
             otp_provider: Arc::new(LogOnlyDevOtpProvider::new()),
+            object_store: Arc::new(InMemoryObjectStore::new()),
+            malware_scanner: Arc::new(EicarTestScanner),
         })
     }
 
@@ -245,7 +255,19 @@ impl AppState {
             refs,
             jwt_keys: Arc::new(jwt_keys),
             otp_provider,
+            object_store: Arc::new(InMemoryObjectStore::new()),
+            malware_scanner: Arc::new(EicarTestScanner),
         })
+    }
+
+    pub async fn try_new_in_memory_with_evidence(
+        object_store: Arc<dyn EvidenceObjectStore>,
+        malware_scanner: Arc<dyn MalwareScanner>,
+    ) -> Result<Self, String> {
+        let mut st = Self::try_new_in_memory().await?;
+        st.object_store = object_store;
+        st.malware_scanner = malware_scanner;
+        Ok(st)
     }
 
     /// Explicit test helper using `InMemoryRepository`.

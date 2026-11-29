@@ -5,4 +5,6 @@ pub mod evidence;
 pub mod otp;
 pub mod repo;
 pub mod routes;
+pub mod scanner;
 pub mod state;
+pub mod storage;

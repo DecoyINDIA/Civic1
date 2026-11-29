@@ -248,6 +248,8 @@ export interface EvidenceRecord {
   filename: string;
   mime_type: string;
   size_bytes: number;
+  exif_stripped: boolean;
+  malware_scan_status: string;
   created_at: string;
 }
 
@@ -488,6 +490,13 @@ export interface ApiPaths {
       operationId: "uploadEvidence";
       request: UploadEvidenceRequest;
       response: EvidenceRecord;
+    };
+  };
+  "/evidence/{id}": {
+    get: {
+      operationId: "fetchEvidence";
+      request: never;
+      response: Record<string, unknown>;
     };
   };
   "/notifications": {

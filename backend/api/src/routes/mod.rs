@@ -6,6 +6,7 @@ pub mod profile;
 pub mod public;
 
 use axum::{
+    extract::DefaultBodyLimit,
     routing::{get, post},
     Json, Router,
 };
@@ -65,8 +66,9 @@ pub fn build_router(state: AppState) -> Router {
         )
         .route(
             "/v1/grievances/:id/evidence",
-            post(evidence::upload_evidence),
+            post(evidence::upload_evidence).layer(DefaultBodyLimit::disable()),
         )
+        .route("/v1/evidence/:id", get(evidence::fetch_evidence))
         .route("/v1/public/issues", get(public::list_public_issues))
         .route("/v1/public/map", get(public::public_map))
         .route(

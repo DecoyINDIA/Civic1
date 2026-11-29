@@ -360,6 +360,19 @@ paths:
           application/json:
             schema:
               $ref: "#/components/schemas/UploadEvidenceRequest"
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                filename:
+                  type: string
+                mime_type:
+                  type: string
       responses:
         "201":
           description: Evidence stored and scanned
@@ -369,6 +382,30 @@ paths:
                 $ref: "#/components/schemas/EvidenceRecord"
         "403":
           description: Forbidden access to another citizen's grievance
+        "413":
+          description: Evidence payload exceeds maximum allowed size
+  /evidence/{id}:
+    get:
+      operationId: fetchEvidence
+      summary: Download evidence object (IDOR-checked for non-public grievances; quarantined files blocked)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Evidence binary payload
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "403":
+          description: Forbidden (IDOR or evidence quarantined)
+        "404":
+          description: Evidence not found
   /notifications:
     get:
       operationId: listNotifications
@@ -1100,6 +1137,8 @@ components:
         - filename
         - mime_type
         - size_bytes
+        - exif_stripped
+        - malware_scan_status
         - created_at
       properties:
         id:
@@ -1114,6 +1153,10 @@ components:
           type: string
         size_bytes:
           type: integer
+        exif_stripped:
+          type: boolean
+        malware_scan_status:
+          type: string
         created_at:
           type: string
     NotificationRecord:

@@ -448,6 +448,10 @@ data class EvidenceRecord(
     val mimeType: String,
     @SerializedName("size_bytes")
     val sizeBytes: Int,
+    @SerializedName("exif_stripped")
+    val exifStripped: Boolean,
+    @SerializedName("malware_scan_status")
+    val malwareScanStatus: String,
     @SerializedName("created_at")
     val createdAt: String
 )
