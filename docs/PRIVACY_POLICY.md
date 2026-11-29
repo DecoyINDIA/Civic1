@@ -1,3 +1,5 @@
+> **DRAFT — NOT LEGAL ADVICE.** This document is a technical placeholder and has not been reviewed by qualified Indian legal counsel. Public launch is blocked until legal sign-off under Gate G10.
+
 # Privacy Architecture & DPDP Compliance Draft (Requires Qualified Legal Review)
 
 Grounded in India's [Digital Personal Data Protection Act, 2023](https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf) and the [DPDP Rules, 2025](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2190014):
