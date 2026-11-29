@@ -1,0 +1,71 @@
+version: "1.0"
+service: civic1
+pilot_geography: bhubaneswar_odisha
+compliance:
+  framework: DPDP_Act_2023
+  principle: data_minimization_and_pii_separation
+
+structured_logging:
+  format: json
+  level_default: info
+  required_fields:
+    - timestamp
+    - level
+    - service
+    - request_id
+    - event
+  forbidden_fields:
+    - phone
+    - phone_number
+    - email
+    - otp
+    - otp_code
+    - password
+    - token
+    - access_token
+    - refresh_token
+    - authorization
+    - original_description
+    - exact_geom
+    - exact_lat
+    - exact_lon
+    - reporter_name
+    - database_url
+    - s3_secret_access_key
+    - jwt_signing_key
+
+redaction_rules:
+  - name: indian_mobile_e164_or_local
+    pattern: "(?:\\+91[-\\s]?)?[6-9]\\d{9}\\b"
+    replacement: "[REDACTED_PHONE]"
+    applies_to: [message, attributes, http_query]
+
+  - name: email_address
+    pattern: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+    replacement: "[REDACTED_EMAIL]"
+    applies_to: [message, attributes]
+
+  - name: bearer_or_jwt_token
+    pattern: "(?i)(bearer\\s+)?eyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+"
+    replacement: "[REDACTED_JWT]"
+    applies_to: [message, headers, attributes]
+
+  - name: otp_numeric_6_digit
+    pattern: "(?i)(otp|code|pin)[\\s:=]+\\d{4,8}\\b"
+    replacement: "$1=[REDACTED_OTP]"
+    applies_to: [message, attributes]
+
+  - name: aadhaar_12_digit_pattern
+    pattern: "\\b\\d{4}[\\s-]?\\d{4}[\\s-]?\\d{4}\\b"
+    replacement: "[REDACTED_GOV_ID]"
+    applies_to: [message, attributes]
+
+  - name: credential_uri_secret
+    pattern: "(?i)(postgres(?:ql)?://[^:]+:)[^@]+(@)"
+    replacement: "$1[REDACTED_DB_PASS]$2"
+    applies_to: [message, env, attributes]
+
+retention_days:
+  application_logs: 30
+  security_audit_logs: 365
+  http_access_logs: 14
