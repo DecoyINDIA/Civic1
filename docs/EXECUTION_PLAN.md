@@ -172,4 +172,5 @@ External track (§6) runs in parallel from day 1 and gates F.
 | E3 | 5 | Done (merged; staging `k6` & Android cold-start `PENDING_PHYSICAL_DEVICE`) | wp-e3 | `f378fdb` | APPROVE (verifier) |
 | E4 | 5 | Done (merged; physical-device TalkBack & native hi/or review `PENDING_HUMAN_DEVICE_AUDIT`) | wp-e4-2 | `efea9e0` | APPROVE (verifier) |
 | E5 | 5 | Done (merged) | wp-e5 | `1580258` | APPROVE (verifier) |
-| F1–F4 | 6 | Blocked on Wave 5 + external track | — | — | — |
+| F1 | 6 | Done (merged; `PENDING_EXTERNAL_PENTEST`) | wp-f1 | `46bbe33` | APPROVE (verifier) |
+| F2–F4 | 6 | In progress / Blocked on Wave 5 + external track | — | — | — |
