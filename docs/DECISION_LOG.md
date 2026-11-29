@@ -16,3 +16,8 @@
 ## ADR-004: Public Location Rounding (~150m) & Mandatory Private Default for Sensitive Categories
 - **Status:** Accepted
 - **Decision:** Public feeds and map queries round coordinates to 3 decimal places (~110–150m) and serve PII-redacted text. Healthcare, personal administration, billing/meter disputes, and unclassified grievances default strictly to `private` and cannot be force-published to public feeds.
+
+## ADR-005: Rust Canonical Backend & Python Frozen as Test Oracle (Supersedes Dual-Track in ADR-002)
+- **Status:** Accepted
+- **Context:** Maintaining two active backend runtimes in `backend/` risked behavioral drift and duplicated Phase C persistence/auth/outbox work. Decision Q1 selected Rust (`backend/api`, `backend/domain`, `backend/integrations`, `backend/workers`) as the single canonical backend.
+- **Decision:** Freeze the Python reference runtime at `tools/reference_py/` as a non-production test oracle. Shared domain behavior (20-case Bhubaneswar/Odisha routing benchmark, 21-state machine transitions, PII redaction, public coordinate rounding, and deterministic classification/emergency detection) is specified in language-agnostic golden fixtures under `tests/conformance/*.json` and verified against both `tools/reference_py/` (`pytest`) and `civic1-domain` (`cargo test --workspace`). New production features and Phase C persistence/auth/evidence/outbox work target Rust only.
