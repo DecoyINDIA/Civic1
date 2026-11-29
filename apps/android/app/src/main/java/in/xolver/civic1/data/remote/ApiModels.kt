@@ -127,10 +127,35 @@ data class UserRecord(
 data class OtpVerifyResponse(
     @SerializedName("access_token")
     val accessToken: String,
+    @SerializedName("refresh_token")
+    val refreshToken: String? = null,
     @SerializedName("token_type")
     val tokenType: String,
+    @SerializedName("expires_in_seconds")
+    val expiresInSeconds: Int? = null,
     @SerializedName("user")
     val user: UserRecord
+)
+
+data class RefreshTokenRequest(
+    @SerializedName("refresh_token")
+    val refreshToken: String
+)
+
+data class RefreshTokenResponse(
+    @SerializedName("access_token")
+    val accessToken: String,
+    @SerializedName("refresh_token")
+    val refreshToken: String,
+    @SerializedName("token_type")
+    val tokenType: String,
+    @SerializedName("expires_in_seconds")
+    val expiresInSeconds: Int
+)
+
+data class LogoutResponse(
+    @SerializedName("revoked")
+    val revoked: Boolean
 )
 
 data class ProfileResponse(

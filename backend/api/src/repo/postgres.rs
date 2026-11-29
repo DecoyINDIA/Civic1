@@ -1,11 +1,11 @@
 use super::{
     status_to_str, str_to_status, str_to_visibility, visibility_to_str, AdminMetrics, AuditEvent,
     AuthoritySeed, CategorySeed, CommentRecord, EvidenceRecord, GrievanceRecord, ModerationCase,
-    NewEvidence, NewGrievance, NotificationRecord, OtpRecord, RepoError, Repository,
-    StatusEventRecord, UserRecord,
+    NewEvidence, NewGrievance, NotificationRecord, OtpRecord, RateLimitStatus, RepoError,
+    Repository, StatusEventRecord, UserRecord,
 };
 use async_trait::async_trait;
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{DateTime, Duration, NaiveDate, Utc};
 use civic1_domain::{approx_public_coord, GrievanceStatus};
 use civic1_integrations::{AuthorityRecord, CapabilityLevel};
 use serde_json::{json, Value};
@@ -32,11 +32,16 @@ pub const REQUIRED_TABLES: &[&str] = &[
     "moderation_cases",
     "notification_deliveries",
     "audit_events",
+    "auth_rate_limits",
 ];
 
 pub const REQUIRED_COLUMNS: &[(&str, &str)] = &[
     ("otp_challenges", "identifier_hash"),
     ("auth_sessions", "token_hash"),
+    ("auth_sessions", "session_id"),
+    ("auth_sessions", "refresh_token_hash"),
+    ("auth_sessions", "refresh_expires_at"),
+    ("auth_rate_limits", "locked_until"),
     ("grievances", "public_redacted_description"),
     ("evidence", "filename"),
     ("evidence", "mime_type"),
@@ -513,6 +518,37 @@ impl Repository for PostgresRepository {
         Ok(())
     }
 
+    async fn create_auth_session(
+        &self,
+        session_id: Uuid,
+        token_hash: &str,
+        user_id: Uuid,
+        role: &str,
+        expires_at: DateTime<Utc>,
+        refresh_token_hash: &str,
+        refresh_expires_at: DateTime<Utc>,
+    ) -> Result<(), RepoError> {
+        sqlx::query(
+            r#"
+            INSERT INTO auth_sessions (
+                session_id, token_hash, user_id, role, expires_at,
+                refresh_token_hash, refresh_expires_at
+            )
+            VALUES ($1, $2, $3, $4, $5, $6, $7)
+            "#,
+        )
+        .bind(session_id)
+        .bind(token_hash)
+        .bind(user_id)
+        .bind(role)
+        .bind(expires_at)
+        .bind(refresh_token_hash)
+        .bind(refresh_expires_at)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
     async fn get_session_user(
         &self,
         token_hash: &str,
@@ -539,6 +575,240 @@ impl Repository for PostgresRepository {
             }
             None => Ok(None),
         }
+    }
+
+    async fn get_session_user_by_id(
+        &self,
+        session_id: Uuid,
+    ) -> Result<Option<(UserRecord, String)>, RepoError> {
+        let row = sqlx::query(
+            r#"
+            SELECT u.id, u.display_name, u.preferred_language, u.role, u.status, u.created_at,
+                   s.role AS session_role
+            FROM auth_sessions s
+            JOIN users u ON u.id = s.user_id
+            WHERE s.session_id = $1
+              AND s.revoked_at IS NULL
+              AND s.expires_at > NOW()
+            "#,
+        )
+        .bind(session_id)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        match row {
+            Some(r) => {
+                let role: String = r.get("session_role");
+                Ok(Some((row_to_user(&r)?, role)))
+            }
+            None => Ok(None),
+        }
+    }
+
+    async fn rotate_refresh_session(
+        &self,
+        current_refresh_hash: &str,
+        new_refresh_hash: &str,
+        new_expires_at: DateTime<Utc>,
+        new_refresh_expires_at: DateTime<Utc>,
+    ) -> Result<Option<(Uuid, UserRecord, String)>, RepoError> {
+        let row = sqlx::query(
+            r#"
+            UPDATE auth_sessions s
+            SET refresh_token_hash = $2,
+                expires_at = $3,
+                refresh_expires_at = $4,
+                last_refreshed_at = NOW()
+            FROM users u
+            WHERE s.user_id = u.id
+              AND s.refresh_token_hash = $1
+              AND s.revoked_at IS NULL
+              AND s.refresh_expires_at > NOW()
+              AND s.session_id IS NOT NULL
+              AND u.status = 'active'
+            RETURNING s.session_id, s.role AS session_role,
+                      u.id, u.display_name, u.preferred_language, u.role, u.status, u.created_at
+            "#,
+        )
+        .bind(current_refresh_hash)
+        .bind(new_refresh_hash)
+        .bind(new_expires_at)
+        .bind(new_refresh_expires_at)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        match row {
+            Some(r) => {
+                let sid: Uuid = r.get("session_id");
+                let role: String = r.get("session_role");
+                Ok(Some((sid, row_to_user(&r)?, role)))
+            }
+            None => Ok(None),
+        }
+    }
+
+    async fn revoke_session(&self, session_id: Uuid) -> Result<bool, RepoError> {
+        let res = sqlx::query(
+            r#"
+            UPDATE auth_sessions
+            SET revoked_at = NOW(), refresh_token_hash = NULL
+            WHERE session_id = $1 AND revoked_at IS NULL
+            "#,
+        )
+        .bind(session_id)
+        .execute(&self.pool)
+        .await?;
+        Ok(res.rows_affected() > 0)
+    }
+
+    async fn check_rate_limit(
+        &self,
+        scope: &str,
+        identifier_hash: &str,
+        now: DateTime<Utc>,
+        window_seconds: i64,
+        max_attempts: u32,
+    ) -> Result<RateLimitStatus, RepoError> {
+        let row = sqlx::query(
+            "SELECT window_start, attempt_count, locked_until
+             FROM auth_rate_limits
+             WHERE scope = $1 AND identifier_hash = $2",
+        )
+        .bind(scope)
+        .bind(identifier_hash)
+        .fetch_optional(&self.pool)
+        .await?;
+
+        let Some(r) = row else {
+            return Ok(RateLimitStatus {
+                allowed: true,
+                locked_until: None,
+                remaining: max_attempts,
+            });
+        };
+        let window_start: DateTime<Utc> = r.get("window_start");
+        let attempt_count: i32 = r.get("attempt_count");
+        let locked_until: Option<DateTime<Utc>> = r.get("locked_until");
+
+        if let Some(lu) = locked_until {
+            if now < lu {
+                return Ok(RateLimitStatus {
+                    allowed: false,
+                    locked_until: Some(lu),
+                    remaining: 0,
+                });
+            }
+        }
+        if now.signed_duration_since(window_start) >= Duration::seconds(window_seconds) {
+            return Ok(RateLimitStatus {
+                allowed: true,
+                locked_until: None,
+                remaining: max_attempts,
+            });
+        }
+        let count = attempt_count.max(0) as u32;
+        Ok(RateLimitStatus {
+            allowed: count < max_attempts,
+            locked_until,
+            remaining: max_attempts.saturating_sub(count),
+        })
+    }
+
+    async fn check_and_record_rate_limit(
+        &self,
+        scope: &str,
+        identifier_hash: &str,
+        now: DateTime<Utc>,
+        window_seconds: i64,
+        max_attempts: u32,
+        lockout_seconds: Option<i64>,
+    ) -> Result<RateLimitStatus, RepoError> {
+        let mut tx = self.pool.begin().await?;
+        let row = sqlx::query(
+            "SELECT window_start, attempt_count, locked_until
+             FROM auth_rate_limits
+             WHERE scope = $1 AND identifier_hash = $2
+             FOR UPDATE",
+        )
+        .bind(scope)
+        .bind(identifier_hash)
+        .fetch_optional(&mut *tx)
+        .await?;
+
+        let (mut window_start, mut attempt_count, mut locked_until) = match row {
+            Some(r) => (
+                r.get::<DateTime<Utc>, _>("window_start"),
+                r.get::<i32, _>("attempt_count").max(0) as u32,
+                r.get::<Option<DateTime<Utc>>, _>("locked_until"),
+            ),
+            None => (now, 0u32, None),
+        };
+
+        if let Some(lu) = locked_until {
+            if now < lu {
+                tx.commit().await?;
+                return Ok(RateLimitStatus {
+                    allowed: false,
+                    locked_until: Some(lu),
+                    remaining: 0,
+                });
+            }
+            window_start = now;
+            attempt_count = 0;
+            locked_until = None;
+        }
+
+        if now.signed_duration_since(window_start) >= Duration::seconds(window_seconds) {
+            window_start = now;
+            attempt_count = 0;
+            locked_until = None;
+        }
+
+        attempt_count += 1;
+        let allowed = attempt_count <= max_attempts;
+        if !allowed {
+            if let Some(lock_secs) = lockout_seconds {
+                locked_until = Some(now + Duration::seconds(lock_secs));
+            }
+        }
+
+        sqlx::query(
+            r#"
+            INSERT INTO auth_rate_limits (scope, identifier_hash, window_start, attempt_count, locked_until)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (scope, identifier_hash) DO UPDATE SET
+                window_start = EXCLUDED.window_start,
+                attempt_count = EXCLUDED.attempt_count,
+                locked_until = EXCLUDED.locked_until
+            "#,
+        )
+        .bind(scope)
+        .bind(identifier_hash)
+        .bind(window_start)
+        .bind(attempt_count as i32)
+        .bind(locked_until)
+        .execute(&mut *tx)
+        .await?;
+        tx.commit().await?;
+
+        Ok(RateLimitStatus {
+            allowed,
+            locked_until,
+            remaining: if allowed {
+                max_attempts.saturating_sub(attempt_count)
+            } else {
+                0
+            },
+        })
+    }
+
+    async fn clear_rate_limit(&self, scope: &str, identifier_hash: &str) -> Result<(), RepoError> {
+        sqlx::query("DELETE FROM auth_rate_limits WHERE scope = $1 AND identifier_hash = $2")
+            .bind(scope)
+            .bind(identifier_hash)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
     }
 
     async fn get_user(&self, user_id: Uuid) -> Result<Option<UserRecord>, RepoError> {

@@ -44,8 +44,25 @@ export interface UserRecord {
 
 export interface OtpVerifyResponse {
   access_token: string;
+  refresh_token?: string;
   token_type: string;
+  expires_in_seconds?: number;
   user: UserRecord;
+}
+
+export interface RefreshTokenRequest {
+  refresh_token: string;
+}
+
+export interface RefreshTokenResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in_seconds: number;
+}
+
+export interface LogoutResponse {
+  revoked: boolean;
 }
 
 export interface ProfileResponse {
@@ -349,6 +366,20 @@ export interface ApiPaths {
       operationId: "verifyOtp";
       request: OtpVerifyRequest;
       response: OtpVerifyResponse;
+    };
+  };
+  "/auth/refresh": {
+    post: {
+      operationId: "refreshToken";
+      request: RefreshTokenRequest;
+      response: RefreshTokenResponse;
+    };
+  };
+  "/auth/logout": {
+    post: {
+      operationId: "logout";
+      request: never;
+      response: LogoutResponse;
     };
   };
   "/profile": {

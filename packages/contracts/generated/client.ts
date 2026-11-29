@@ -1,6 +1,6 @@
 // AUTO-GENERATED from packages/contracts/openapi.yaml — DO NOT EDIT.
 // Run `node packages/contracts/generate.mjs` to regenerate.
-import type { AddCommentRequest, AddCommentResponse, AdminMetricsResponse, AuditLogsResponse, AuthoritiesResponse, CategoriesResponse, ClassificationResult, ClassifyRequest, ConfirmPublicIssueRequest, ConfirmPublicIssueResponse, ConfirmSubmitRequest, ConfirmSubmitResponse, CreateGrievanceRequest, EscalateRequest, EscalateResponse, EvidenceRecord, GrievanceListResponse, GrievanceRecord, HealthResponse, JurisdictionResolution, ModerationCasesResponse, NotificationsResponse, OfficialReferenceRequest, OfficialReferenceResponse, OtpRequest, OtpRequestResponse, OtpVerifyRequest, OtpVerifyResponse, ProfileDeleteResponse, ProfileExportResponse, ProfilePatchRequest, ProfileResponse, PublicIssuesResponse, PublicMapResponse, ResolveJurisdictionRequest, UploadEvidenceRequest, VerifyResolutionRequest, VerifyResolutionResponse } from "./types";
+import type { AddCommentRequest, AddCommentResponse, AdminMetricsResponse, AuditLogsResponse, AuthoritiesResponse, CategoriesResponse, ClassificationResult, ClassifyRequest, ConfirmPublicIssueRequest, ConfirmPublicIssueResponse, ConfirmSubmitRequest, ConfirmSubmitResponse, CreateGrievanceRequest, EscalateRequest, EscalateResponse, EvidenceRecord, GrievanceListResponse, GrievanceRecord, HealthResponse, JurisdictionResolution, LogoutResponse, ModerationCasesResponse, NotificationsResponse, OfficialReferenceRequest, OfficialReferenceResponse, OtpRequest, OtpRequestResponse, OtpVerifyRequest, OtpVerifyResponse, ProfileDeleteResponse, ProfileExportResponse, ProfilePatchRequest, ProfileResponse, PublicIssuesResponse, PublicMapResponse, RefreshTokenRequest, RefreshTokenResponse, ResolveJurisdictionRequest, UploadEvidenceRequest, VerifyResolutionRequest, VerifyResolutionResponse } from "./types";
 
 export * from "./types";
 
@@ -35,6 +35,14 @@ export class Civic1ApiClient {
 
   verifyOtp(body: OtpVerifyRequest): Promise<OtpVerifyResponse> {
     return this.request<OtpVerifyResponse>(`/v1/auth/otp/verify`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  refreshToken(body: RefreshTokenRequest): Promise<RefreshTokenResponse> {
+    return this.request<RefreshTokenResponse>(`/v1/auth/refresh`, { method: "POST", body: JSON.stringify(body) });
+  }
+
+  logout(): Promise<LogoutResponse> {
+    return this.request<LogoutResponse>(`/v1/auth/logout`, { method: "POST" });
   }
 
   getProfile(): Promise<ProfileResponse> {

@@ -81,6 +81,13 @@ pub struct OtpRecord {
     pub expires_at: DateTime<Utc>,
 }
 
+#[derive(Debug, Clone)]
+pub struct RateLimitStatus {
+    pub allowed: bool,
+    pub locked_until: Option<DateTime<Utc>>,
+    pub remaining: u32,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GrievanceRecord {
     pub id: String,
@@ -269,10 +276,51 @@ pub trait Repository: Send + Sync {
         role: &str,
         expires_at: DateTime<Utc>,
     ) -> Result<(), RepoError>;
+    #[allow(clippy::too_many_arguments)]
+    async fn create_auth_session(
+        &self,
+        session_id: Uuid,
+        token_hash: &str,
+        user_id: Uuid,
+        role: &str,
+        expires_at: DateTime<Utc>,
+        refresh_token_hash: &str,
+        refresh_expires_at: DateTime<Utc>,
+    ) -> Result<(), RepoError>;
     async fn get_session_user(
         &self,
         token_hash: &str,
     ) -> Result<Option<(UserRecord, String)>, RepoError>;
+    async fn get_session_user_by_id(
+        &self,
+        session_id: Uuid,
+    ) -> Result<Option<(UserRecord, String)>, RepoError>;
+    async fn rotate_refresh_session(
+        &self,
+        current_refresh_hash: &str,
+        new_refresh_hash: &str,
+        new_expires_at: DateTime<Utc>,
+        new_refresh_expires_at: DateTime<Utc>,
+    ) -> Result<Option<(Uuid, UserRecord, String)>, RepoError>;
+    async fn revoke_session(&self, session_id: Uuid) -> Result<bool, RepoError>;
+    async fn check_rate_limit(
+        &self,
+        scope: &str,
+        identifier_hash: &str,
+        now: DateTime<Utc>,
+        window_seconds: i64,
+        max_attempts: u32,
+    ) -> Result<RateLimitStatus, RepoError>;
+    async fn check_and_record_rate_limit(
+        &self,
+        scope: &str,
+        identifier_hash: &str,
+        now: DateTime<Utc>,
+        window_seconds: i64,
+        max_attempts: u32,
+        lockout_seconds: Option<i64>,
+    ) -> Result<RateLimitStatus, RepoError>;
+    async fn clear_rate_limit(&self, scope: &str, identifier_hash: &str) -> Result<(), RepoError>;
     async fn get_user(&self, user_id: Uuid) -> Result<Option<UserRecord>, RepoError>;
     async fn update_user_profile(
         &self,
