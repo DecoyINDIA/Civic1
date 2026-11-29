@@ -1,0 +1,82 @@
+name: Release Web & Hosting
+
+on:
+  push:
+    tags:
+      - "web-v*"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate Caddyfile & build web/admin without deploying"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-hosting-and-build:
+    name: Validate Caddyfile & Build Web Apps
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate Caddyfile Syntax
+        run: |
+          docker run --rm \
+            -v "${PWD}/infra/hosting/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine \
+            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Typecheck, Lint & Build Citizen Web
+        working-directory: apps/web
+        run: npm ci && npm run typecheck && npm run lint && npm run build
+
+      - name: Typecheck, Lint & Build Admin Console
+        working-directory: apps/admin
+        run: npm ci && npm run typecheck && npm run lint && npm run build
+
+  deploy-web-production:
+    name: Publish & Deploy Web Production
+    needs: validate-hosting-and-build
+    runs-on: ubuntu-latest
+    environment: production-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Production Hosting Gate (Q3 Cloud / DNS)
+        id: gate
+        env:
+          PROD_WEB_DEPLOY_ENABLED: ${{ vars.PROD_WEB_DEPLOY_ENABLED }}
+          PROD_DEPLOY_TOKEN: ${{ secrets.PROD_DEPLOY_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ "${DRY_RUN}" = "true" ] || [ "${PROD_WEB_DEPLOY_ENABLED}" != "true" ] || [ -z "${PROD_DEPLOY_TOKEN}" ]; then
+            echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Production web deploy skipped (dry_run=${DRY_RUN:-false}, gate=Q3_HOSTING_AND_DNS)."
+          else
+            echo "deploy_enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to GitHub Container Registry
+        if: steps.gate.outputs.deploy_enabled == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Sync Caddyfile & Trigger Production Rollout
+        if: steps.gate.outputs.deploy_enabled == 'true'
+        run: |
+          echo "Production hosting gate satisfied; ready to apply infra/hosting/Caddyfile and restart web/admin upstreams."
