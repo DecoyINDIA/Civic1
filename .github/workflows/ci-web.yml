@@ -10,7 +10,15 @@ jobs:
           node-version: "20"
       - name: Build Citizen Web App
         working-directory: apps/web
-        run: npm ci && npm run lint && npm run build
+        run: npm ci && npm run typecheck && npm run lint && npm run build
       - name: Build Admin Console
         working-directory: apps/admin
-        run: npm ci && npm run lint && npm run build
+        run: npm ci && npm run typecheck && npm run lint && npm run build
+      - name: Run Static Web Asset & Contract Checks
+        run: node tests/web/test_web_assets.mjs
+      - name: Install Playwright & Axe Test Dependencies
+        working-directory: tests/web
+        run: npm ci && npx playwright install --with-deps chromium
+      - name: Run Playwright Smoke & Axe Accessibility Tests
+        working-directory: tests/web
+        run: npm run test:e2e
