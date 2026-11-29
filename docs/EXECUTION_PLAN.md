@@ -160,5 +160,6 @@ External track (§6) runs in parallel from day 1 and gates F.
 | B6 | 2 | Done (merged) | wp-b6 | `2a248a9` | APPROVE (verifier) |
 | C1–C5 | 3 | Blocked on Wave 2 | — | — | — |
 | D1–D4 | 4 | Blocked on C1, B2 | — | — | — |
-| E1–E5 | 5 | Blocked on Q3 cloud + Wave 4 | — | — | — |
+| E1–E4 | 5 | Blocked on Q3 cloud + Wave 4 | — | — | — |
+| E5 | 5 | Done (merged) | wp-e5 | `1580258` | APPROVE (verifier) |
 | F1–F4 | 6 | Blocked on Wave 5 + external track | — | — | — |
