@@ -1,5 +1,8 @@
 package `in`.xolver.civic1.ui.screens
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,8 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import `in`.xolver.civic1.ui.components.BhubaneswarPilotBounds
+import `in`.xolver.civic1.ui.components.CameraCaptureCard
 import `in`.xolver.civic1.ui.components.EmergencyAlertBanner
 import `in`.xolver.civic1.ui.components.EmergencyAlertConfig
+import `in`.xolver.civic1.ui.components.PilotLocationMapCard
 import `in`.xolver.civic1.ui.localization.Civic1Strings
 import `in`.xolver.civic1.ui.theme.Civic1Colors
 import `in`.xolver.civic1.ui.viewmodel.ReportViewModel
@@ -43,6 +49,11 @@ fun ReportScreen(
 ) {
     val scope = rememberCoroutineScope()
     val state = viewModel.state
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions(),
+    ) {
+        scope.launch { viewModel.refreshCurrentLocation() }
+    }
 
     Column(
         modifier = modifier
@@ -105,10 +116,26 @@ fun ReportScreen(
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text(
-            text = "Coordinates: ${state.latitude ?: 20.2961}, ${state.longitude ?: 85.8245}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        PilotLocationMapCard(
+            latitude = state.latitude ?: BhubaneswarPilotBounds.CENTER_LAT,
+            longitude = state.longitude ?: BhubaneswarPilotBounds.CENTER_LON,
+            locationSource = state.locationSource,
+            onSelectCoordinates = { lat, lon ->
+                viewModel.updateLocation(lat, lon, state.addressHint, "Map Pin")
+            },
+            onRequestGpsLocation = {
+                locationPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION,
+                    ),
+                )
+            },
+        )
+
+        CameraCaptureCard(
+            evidencePhotoPath = state.evidencePhotoPath,
+            onPhotoCaptured = { viewModel.updateEvidencePhoto(it) },
         )
 
         Row(

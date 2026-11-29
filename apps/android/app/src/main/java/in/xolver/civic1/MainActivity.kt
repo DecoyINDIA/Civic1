@@ -25,12 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import `in`.xolver.civic1.data.local.Civic1Database
-import `in`.xolver.civic1.data.remote.OkHttpCivic1ApiService
+import dagger.hilt.android.AndroidEntryPoint
+import `in`.xolver.civic1.data.remote.Civic1ApiService
 import `in`.xolver.civic1.data.repository.GrievanceRepository
 import `in`.xolver.civic1.ui.localization.Civic1Language
 import `in`.xolver.civic1.ui.localization.Civic1Localization
@@ -43,29 +44,41 @@ import `in`.xolver.civic1.ui.screens.ReportScreen
 import `in`.xolver.civic1.ui.theme.Civic1Theme
 import `in`.xolver.civic1.ui.viewmodel.ReportViewModel
 import `in`.xolver.civic1.work.GrievanceSyncWorker
+import javax.inject.Inject
 
 /**
  * Entry point for Civic1 Native Android (Jetpack Compose + Material 3).
  * Independent citizen platform by Xolver — not affiliated with any government body.
  */
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    @Inject
+    lateinit var repository: GrievanceRepository
+
+    @Inject
+    lateinit var apiService: Civic1ApiService
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             Civic1Theme {
-                Civic1App()
+                Civic1App(
+                    repository = repository,
+                    api = apiService,
+                )
             }
         }
     }
 }
 
 @Composable
-fun Civic1App() {
+fun Civic1App(
+    repository: GrievanceRepository,
+    api: Civic1ApiService,
+    reportViewModel: ReportViewModel = hiltViewModel(),
+) {
     val context = LocalContext.current
-    val db = remember { Civic1Database.getInstance(context) }
-    val api = remember { OkHttpCivic1ApiService() }
-    val repository = remember { GrievanceRepository(db.grievanceDao(), api) }
-    val reportViewModel = remember { ReportViewModel(repository) }
 
     var currentLanguage by remember { mutableStateOf(Civic1Language.EN) }
     val strings = remember(currentLanguage) { Civic1Localization.forLanguage(currentLanguage) }
