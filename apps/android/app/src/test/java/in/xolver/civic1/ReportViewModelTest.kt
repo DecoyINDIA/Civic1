@@ -2,8 +2,11 @@ package `in`.xolver.civic1
 
 import `in`.xolver.civic1.data.local.GrievanceDao
 import `in`.xolver.civic1.data.local.GrievanceEntity
+import `in`.xolver.civic1.data.location.LocationProvider
+import `in`.xolver.civic1.data.location.PilotCoordinates
 import `in`.xolver.civic1.data.remote.Civic1ApiService
 import `in`.xolver.civic1.data.repository.GrievanceRepository
+import `in`.xolver.civic1.ui.components.BhubaneswarPilotBounds
 import `in`.xolver.civic1.ui.viewmodel.ReportViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -120,10 +123,24 @@ private class FakeCivic1ApiService(var failCreate: Boolean = false) : Civic1ApiS
     override suspend fun deleteAccount(): Map<String, Any> = emptyMap()
 }
 
+private class FakeLocationProvider(
+    var coordinates: PilotCoordinates? = null,
+    var permitted: Boolean = true,
+) : LocationProvider {
+    override fun hasLocationPermission(): Boolean = permitted
+    override suspend fun getCurrentCoordinates(): PilotCoordinates? = coordinates
+}
+
 class ReportViewModelTest {
+    private fun createViewModel(
+        dao: GrievanceDao = FakeGrievanceDao(),
+        api: Civic1ApiService = FakeCivic1ApiService(),
+        locationProvider: LocationProvider = FakeLocationProvider(),
+    ): ReportViewModel = ReportViewModel(GrievanceRepository(dao, api), locationProvider)
+
     @Test
     fun blocksSubmissionWithoutExplicitConfirmationAndDetectsEmergency() {
-        val vm = ReportViewModel()
+        val vm = createViewModel()
         vm.updateDescription("Live wire", "Sparking exposed wire near Patia pole")
         assertTrue(vm.state.isEmergency)
         assertEquals("112 / 108 / 1912", vm.state.emergencyHelplines)
@@ -135,7 +152,7 @@ class ReportViewModelTest {
 
     @Test
     fun detectsSensitivePhoneNumberWarning() {
-        val vm = ReportViewModel()
+        val vm = createViewModel()
         vm.updateDescription("Garbage dump", "Call me on 9876543210 near Saheed Nagar")
         assertTrue(vm.state.hasSensitiveInfoWarning)
     }
@@ -145,7 +162,7 @@ class ReportViewModelTest {
         val dao = FakeGrievanceDao()
         val api = FakeCivic1ApiService(failCreate = false)
         val repo = GrievanceRepository(dao, api)
-        val vm = ReportViewModel(repo)
+        val vm = ReportViewModel(repo, FakeLocationProvider())
 
         vm.updateDescription("Pothole", "Deep pothole near KIIT Square")
         vm.setCitizenConfirmation(true)
@@ -210,5 +227,34 @@ class ReportViewModelTest {
         val verified = dao.getByLocalId(draft.localId)
         assertEquals("closed", verified?.internalStatus)
         assertEquals("CITIZEN_VERIFIED_RESOLUTION", verified?.trustLabel)
+    }
+
+    @Test
+    fun locationRefreshUpdatesCoordinatesAndFallsBackGracefully() = runTest {
+        val locationProvider = FakeLocationProvider(
+            coordinates = PilotCoordinates(20.3555, 85.8190, "GPS (gps)"),
+        )
+        val vm = createViewModel(locationProvider = locationProvider)
+        assertTrue(vm.refreshCurrentLocation())
+        assertEquals(20.3555, vm.state.latitude ?: 0.0, 0.0001)
+        assertEquals(85.8190, vm.state.longitude ?: 0.0, 0.0001)
+        assertEquals("GPS (gps)", vm.state.locationSource)
+
+        locationProvider.coordinates = null
+        assertFalse(vm.refreshCurrentLocation())
+        assertTrue(vm.state.locationSource.contains("Fallback"))
+    }
+
+    @Test
+    fun evidencePhotoPathUpdatesAndPilotBoundsWork() {
+        val vm = createViewModel()
+        vm.updateEvidencePhoto("/tmp/civic1_evidence_1.jpg")
+        assertEquals("/tmp/civic1_evidence_1.jpg", vm.state.evidencePhotoPath)
+        vm.updateEvidencePhoto(null)
+        assertEquals(null, vm.state.evidencePhotoPath)
+
+        assertTrue(BhubaneswarPilotBounds.contains(20.2961, 85.8245))
+        assertFalse(BhubaneswarPilotBounds.contains(28.6139, 77.2090))
+        assertTrue(BuildConfig.API_BASE_URL.startsWith("http"))
     }
 }

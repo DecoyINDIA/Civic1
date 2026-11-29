@@ -3,16 +3,22 @@ package `in`.xolver.civic1.ui.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import dagger.hilt.android.lifecycle.HiltViewModel
+import `in`.xolver.civic1.data.location.LocationProvider
 import `in`.xolver.civic1.data.repository.GrievanceRepository
 import `in`.xolver.civic1.ui.screens.ReportDraftState
+import javax.inject.Inject
 
 /**
  * Manages the 30-60s citizen reporting state machine on Android.
  * Enforces explicit citizen confirmation before submission and preserves draft state on configuration/offline changes.
  */
-class ReportViewModel(
-    private val repository: GrievanceRepository? = null,
-) {
+@HiltViewModel
+class ReportViewModel @Inject constructor(
+    private val repository: GrievanceRepository,
+    private val locationProvider: LocationProvider,
+) : ViewModel() {
     var state: ReportDraftState by mutableStateOf(ReportDraftState())
         private set
 
@@ -38,12 +44,39 @@ class ReportViewModel(
         )
     }
 
-    fun updateLocation(latitude: Double?, longitude: Double?, addressHint: String) {
+    fun updateLocation(
+        latitude: Double?,
+        longitude: Double?,
+        addressHint: String,
+        sourceLabel: String = state.locationSource,
+    ) {
         state = state.copy(
             latitude = latitude,
             longitude = longitude,
             addressHint = addressHint,
+            locationSource = sourceLabel,
         )
+    }
+
+    suspend fun refreshCurrentLocation(): Boolean {
+        val coords = locationProvider.getCurrentCoordinates()
+        return if (coords != null) {
+            state = state.copy(
+                latitude = coords.latitude,
+                longitude = coords.longitude,
+                locationSource = coords.sourceLabel,
+            )
+            true
+        } else {
+            state = state.copy(
+                locationSource = "Bhubaneswar Pilot Fallback (GPS unavailable)",
+            )
+            false
+        }
+    }
+
+    fun updateEvidencePhoto(path: String?) {
+        state = state.copy(evidencePhotoPath = path)
     }
 
     fun updateVisibility(visibility: String) {
@@ -58,10 +91,9 @@ class ReportViewModel(
     }
 
     suspend fun classifyAndRoute(language: String = "en") {
-        val repo = repository ?: return
         val lat = state.latitude ?: 20.2961
         val lon = state.longitude ?: 85.8245
-        val preview = repo.classifyAndResolve(
+        val preview = repository.classifyAndResolve(
             description = state.description,
             language = language,
             latitude = lat,
@@ -87,13 +119,12 @@ class ReportViewModel(
     }
 
     suspend fun saveDraft(queueForUpload: Boolean): String? {
-        val repo = repository ?: return null
         if (state.title.isBlank() || state.description.isBlank()) {
             state = state.copy(lastSubmissionMessage = "Please enter a title and description.")
             return null
         }
         state = state.copy(isSubmitting = true, lastSubmissionMessage = null)
-        val saved = repo.saveOfflineDraft(
+        val saved = repository.saveOfflineDraft(
             title = state.title.trim(),
             description = state.description.trim(),
             categoryId = state.suggestedCategory ?: "roads_potholes",

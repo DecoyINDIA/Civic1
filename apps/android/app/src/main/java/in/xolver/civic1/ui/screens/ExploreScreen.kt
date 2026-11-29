@@ -30,7 +30,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import `in`.xolver.civic1.data.repository.GrievanceRepository
+import `in`.xolver.civic1.ui.components.BhubaneswarPilotBounds
 import `in`.xolver.civic1.ui.components.Civic1StateHost
+import `in`.xolver.civic1.ui.components.PilotLocationMapCard
+import `in`.xolver.civic1.ui.components.PilotMapPin
 import `in`.xolver.civic1.ui.components.TrustBadge
 import `in`.xolver.civic1.ui.components.TrustIndicator
 import `in`.xolver.civic1.ui.localization.Civic1Strings
@@ -146,6 +149,21 @@ fun ExploreScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                item(key = "pilot_map_preview") {
+                    PilotLocationMapCard(
+                        latitude = BhubaneswarPilotBounds.CENTER_LAT,
+                        longitude = BhubaneswarPilotBounds.CENTER_LON,
+                        locationSource = "Bhubaneswar Public Issues (${items.size})",
+                        pins = items.mapIndexed { idx, issue ->
+                            PilotMapPin(
+                                label = issue.civic1Code,
+                                latitude = BhubaneswarPilotBounds.CENTER_LAT + ((idx % 5) - 2) * 0.025,
+                                longitude = BhubaneswarPilotBounds.CENTER_LON + ((idx % 4) - 1.5) * 0.025,
+                                isPrimary = idx == 0,
+                            )
+                        },
+                    )
+                }
                 items(items, key = { it.id }) { item ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),

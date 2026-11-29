@@ -2,6 +2,7 @@ package `in`.xolver.civic1.data.remote
 
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import `in`.xolver.civic1.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -178,7 +179,7 @@ class OkHttpCivic1ApiService(
     }
 
     companion object {
-        // Android emulator host loopback to local reference server
-        const val DEFAULT_BASE_URL = "http://10.0.2.2:8080"
+        // Configured per build flavor (local, staging, prod)
+        val DEFAULT_BASE_URL: String = BuildConfig.API_BASE_URL
     }
 }
