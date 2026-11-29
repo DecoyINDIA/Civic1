@@ -1,6 +1,12 @@
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
+pub mod packet;
+pub use packet::{
+    build_assisted_submission_packet, build_official_email_payload, AssistedSubmissionPacket,
+    OfficialEmailPayload, PacketError, PacketInput,
+};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum CapabilityLevel {
     A, // Authorized API
@@ -83,13 +89,19 @@ pub fn prepare_and_submit(
         return Err(AdapterError::CitizenConfirmationRequired);
     }
     if seen_idempotency_keys.contains(idempotency_key) {
-        return Err(AdapterError::DuplicateSubmission(idempotency_key.to_string()));
+        return Err(AdapterError::DuplicateSubmission(
+            idempotency_key.to_string(),
+        ));
     }
     seen_idempotency_keys.insert(idempotency_key.to_string());
 
     let level = authority.submission_capability_level;
     if level == CapabilityLevel::B {
-        if let Some(email) = authority.verified_email.as_deref().filter(|s| !s.trim().is_empty()) {
+        if let Some(email) = authority
+            .verified_email
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+        {
             return Ok(AdapterResult {
                 capability_level: CapabilityLevel::B,
                 adapter_name: "official_email_outbox_adapter".to_string(),

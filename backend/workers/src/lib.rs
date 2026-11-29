@@ -1,3 +1,19 @@
+pub mod circuit_breaker;
+pub mod config;
+pub mod email;
+pub mod outbox;
+pub mod postgres_store;
+pub mod worker;
+
+pub use circuit_breaker::{CircuitBreakerRegistry, CircuitState};
+pub use config::{ConfigError, SmtpConfig, WorkerConfig};
+pub use email::{EmailError, EmailTransport, LettreSmtpTransport, OutboundEmail};
+pub use outbox::{
+    InMemoryOutboxStore, NewOutboxItem, OutboxError, OutboxItem, OutboxStatus, OutboxStore,
+};
+pub use postgres_store::PostgresOutboxStore;
+pub use worker::{OutboxWorker, WorkerTickReport};
+
 /// Bounded retry policy for PostgreSQL-backed transactional outbox workers.
 pub const MAX_SUBMISSION_RETRIES: u32 = 5;
 
