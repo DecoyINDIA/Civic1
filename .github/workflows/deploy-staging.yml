@@ -1,0 +1,121 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - "datasets/**"
+      - "infra/**"
+      - ".github/workflows/deploy-staging.yml"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run IaC plan/validation only without mutating staging"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-staging-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-iac:
+    name: Validate Staging IaC & Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup OpenTofu
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.8.8
+
+      - name: Check OpenTofu formatting
+        run: tofu -chdir=infra/tofu fmt -check -recursive
+
+      - name: Initialize OpenTofu (backend disabled)
+        run: tofu -chdir=infra/tofu init -backend=false
+
+      - name: Validate OpenTofu configuration
+        run: tofu -chdir=infra/tofu validate
+
+      - name: Validate Docker Compose staging config
+        run: >-
+          docker compose
+          -f infra/compose/compose.staging.yml
+          --env-file infra/compose/.env.staging.example
+          config --quiet
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: validate-iac
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Q3 cloud target & credentials gate
+        id: gate
+        env:
+          STAGING_CLOUD_TARGET: ${{ vars.STAGING_CLOUD_TARGET }}
+          STAGING_DEPLOY_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          if [ -z "${STAGING_CLOUD_TARGET}" ] || [ -z "${STAGING_DEPLOY_TOKEN}" ]; then
+            echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Staging deploy skipped: Q3 cloud target (vars.STAGING_CLOUD_TARGET) or secrets.STAGING_DEPLOY_TOKEN is not configured."
+          elif [ "${DRY_RUN}" = "true" ]; then
+            echo "deploy_enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Staging deploy skipped: dry_run=true."
+          else
+            echo "deploy_enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to GitHub Container Registry
+        if: steps.gate.outputs.deploy_enabled == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push civic1-api image
+        if: steps.gate.outputs.deploy_enabled == 'true'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/Dockerfile.api
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/civic1-api:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/civic1-api:staging
+
+      - name: Setup OpenTofu for staging apply
+        if: steps.gate.outputs.deploy_enabled == 'true'
+        uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.8.8
+
+      - name: Apply staging IaC
+        if: steps.gate.outputs.deploy_enabled == 'true'
+        env:
+          TF_VAR_cloud_target: ${{ vars.STAGING_CLOUD_TARGET }}
+          TF_VAR_container_image_api: ghcr.io/${{ github.repository_owner }}/civic1-api:${{ github.sha }}
+          STAGING_DEPLOY_TOKEN: ${{ secrets.STAGING_DEPLOY_TOKEN }}
+        run: |
+          tofu -chdir=infra/tofu init -input=false
+          tofu -chdir=infra/tofu apply -auto-approve -input=false
+
+      - name: Verify staging health endpoint
+        if: steps.gate.outputs.deploy_enabled == 'true' && vars.STAGING_API_URL != ''
+        env:
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        run: curl -fsS "${STAGING_API_URL}/v1/health"
