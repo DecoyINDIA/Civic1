@@ -1,0 +1,242 @@
+{
+  "version": "1.0.0",
+  "description": "Representative 20-case Bhubaneswar & Odisha pilot routing benchmark (Gate G3 >= 95% target) plus out-of-pilot coverage check.",
+  "min_accuracy": 0.95,
+  "cases": [
+    {
+      "id": "route-01",
+      "description": "Municipal pothole in Saheed Nagar lane",
+      "latitude": 20.289,
+      "longitude": 85.847,
+      "category_id": "roads_transport_infra",
+      "subcategory_id": "potholes",
+      "address_hint": "Saheed Nagar",
+      "expected_authority_id": "IN-OD-BBSR-BMC",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-02",
+      "description": "Municipal pothole in Patia colony",
+      "latitude": 20.353,
+      "longitude": 85.818,
+      "category_id": "roads_transport_infra",
+      "subcategory_id": "potholes",
+      "address_hint": "Patia",
+      "expected_authority_id": "IN-OD-BBSR-BMC",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-03",
+      "description": "Pothole on NH-16 near Jaydev Vihar flyover",
+      "latitude": 20.2961,
+      "longitude": 85.8245,
+      "category_id": "roads_transport_infra",
+      "subcategory_id": "potholes",
+      "address_hint": "NH-16 Jaydev Vihar",
+      "expected_authority_id": "IN-NAT-NHAI",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-04",
+      "description": "Damaged divider on NH-16 Baramunda flyover",
+      "latitude": 20.2759,
+      "longitude": 85.7997,
+      "category_id": "roads_transport_infra",
+      "subcategory_id": "damaged_dividers",
+      "address_hint": "Baramunda NH-16",
+      "expected_authority_id": "IN-NAT-NHAI",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-05",
+      "description": "Damaged road on Janpath arterial corridor",
+      "latitude": 20.275,
+      "longitude": 85.8432,
+      "category_id": "roads_transport_infra",
+      "subcategory_id": "damaged_roads",
+      "address_hint": "Janpath Bhubaneswar",
+      "expected_authority_id": "IN-OD-WORKS-PWD",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-06",
+      "description": "Pothole on Sachivalaya Marg PWD road",
+      "latitude": 20.272,
+      "longitude": 85.833,
+      "category_id": "roads_transport_infra",
+      "subcategory_id": "potholes",
+      "address_hint": "Sachivalaya Marg",
+      "expected_authority_id": "IN-OD-WORKS-PWD",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-07",
+      "description": "Garbage accumulation in Nayapalli",
+      "latitude": 20.291,
+      "longitude": 85.812,
+      "category_id": "municipal_services",
+      "subcategory_id": "garbage_accumulation",
+      "address_hint": "Nayapalli",
+      "expected_authority_id": "IN-OD-BBSR-BMC",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-08",
+      "description": "Broken streetlight in Old Town",
+      "latitude": 20.243,
+      "longitude": 85.834,
+      "category_id": "municipal_services",
+      "subcategory_id": "broken_streetlights",
+      "address_hint": "Old Town",
+      "expected_authority_id": "IN-OD-BBSR-BMC",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-09",
+      "description": "Blocked stormwater drain in Laxmisagar",
+      "latitude": 20.271,
+      "longitude": 85.853,
+      "category_id": "municipal_services",
+      "subcategory_id": "blocked_drains",
+      "address_hint": "Laxmisagar",
+      "expected_authority_id": "IN-OD-BBSR-BMC",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-10",
+      "description": "BDA park encroachment near Chandrasekharpur",
+      "latitude": 20.325,
+      "longitude": 85.817,
+      "category_id": "municipal_services",
+      "subcategory_id": "damaged_public_property",
+      "address_hint": "BDA encroachment",
+      "expected_authority_id": "IN-OD-BBSR-BDA",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-11",
+      "description": "Water supply pipeline leakage in Unit-VIII",
+      "latitude": 20.281,
+      "longitude": 85.815,
+      "category_id": "water_sanitation",
+      "subcategory_id": "water_leakage",
+      "address_hint": "Unit-VIII",
+      "expected_authority_id": "IN-OD-BBSR-WATCO",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-12",
+      "description": "No drinking water supply in Khandagiri",
+      "latitude": 20.258,
+      "longitude": 85.785,
+      "category_id": "water_sanitation",
+      "subcategory_id": "water_supply_interruption",
+      "address_hint": "Khandagiri",
+      "expected_authority_id": "IN-OD-BBSR-WATCO",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-13",
+      "description": "Stormwater drainage overflow in Bapuji Nagar",
+      "latitude": 20.26,
+      "longitude": 85.841,
+      "category_id": "water_sanitation",
+      "subcategory_id": "drainage_problems",
+      "address_hint": "Bapuji Nagar",
+      "expected_authority_id": "IN-OD-BBSR-BMC",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-14",
+      "description": "Power outage in Sailashree Vihar",
+      "latitude": 20.338,
+      "longitude": 85.809,
+      "category_id": "electricity",
+      "subcategory_id": "power_outages",
+      "address_hint": "Sailashree Vihar",
+      "expected_authority_id": "IN-OD-CENT-TPCODL",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-15",
+      "description": "Exposed electrical wire near IRC Village",
+      "latitude": 20.296,
+      "longitude": 85.811,
+      "category_id": "electricity",
+      "subcategory_id": "exposed_electrical_wires",
+      "address_hint": "IRC Village",
+      "expected_authority_id": "IN-OD-CENT-TPCODL",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-16",
+      "description": "Transformer failure in Dumduma",
+      "latitude": 20.245,
+      "longitude": 85.784,
+      "category_id": "electricity",
+      "subcategory_id": "transformer_failures",
+      "address_hint": "Dumduma",
+      "expected_authority_id": "IN-OD-CENT-TPCODL",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-17",
+      "description": "Government hospital grievance at Capital Hospital",
+      "latitude": 20.259,
+      "longitude": 85.825,
+      "category_id": "healthcare",
+      "subcategory_id": "govt_hospital_service",
+      "address_hint": "Unit-VI",
+      "expected_authority_id": "IN-OD-JANASUNANI",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-18",
+      "description": "Delayed caste certificate at Bhubaneswar Tehsil",
+      "latitude": 20.268,
+      "longitude": 85.84,
+      "category_id": "government_administration",
+      "subcategory_id": "delayed_certificates",
+      "address_hint": "Tehsil",
+      "expected_authority_id": "IN-OD-JANASUNANI",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-19",
+      "description": "Dirty coach on train departing Bhubaneswar station",
+      "latitude": 20.266,
+      "longitude": 85.843,
+      "category_id": "public_transportation",
+      "subcategory_id": "railway_grievances",
+      "address_hint": "PNR 1234567890",
+      "expected_authority_id": "IN-NAT-RAILMADAD",
+      "expected_in_pilot_coverage": true
+    },
+    {
+      "id": "route-20",
+      "description": "Deficient telecom service billing dispute",
+      "latitude": 20.29,
+      "longitude": 85.824,
+      "category_id": "consumer_utilities",
+      "subcategory_id": "telecom_grievances",
+      "address_hint": "Bhubaneswar",
+      "expected_authority_id": "IN-NAT-NCH",
+      "expected_in_pilot_coverage": true
+    }
+  ],
+  "out_of_pilot_cases": [
+    {
+      "id": "out-01",
+      "description": "Pothole in New Delhi",
+      "latitude": 28.6139,
+      "longitude": 77.209,
+      "category_id": "roads_transport_infra",
+      "subcategory_id": "potholes",
+      "address_hint": "",
+      "expected_authority_id": "IN-NAT-CPGRAMS",
+      "expected_in_pilot_coverage": false,
+      "expected_requires_clarification": true,
+      "expected_disclosure_substring": "outside the verified Bhubaneswar/Odisha pilot coverage"
+    }
+  ]
+}

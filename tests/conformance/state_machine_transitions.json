@@ -1,0 +1,127 @@
+{
+  "version": "1.0.0",
+  "description": "Golden conformance fixtures for the 21-state grievance lifecycle state machine.",
+  "expected_states": [
+    "draft",
+    "awaiting_clarification",
+    "ready_for_submission",
+    "awaiting_citizen_confirmation",
+    "queued",
+    "submission_attempted",
+    "submission_failed",
+    "delivered_but_unacknowledged",
+    "officially_acknowledged",
+    "under_review",
+    "assigned",
+    "in_progress",
+    "additional_information_requested",
+    "resolution_reported",
+    "citizen_verification_pending",
+    "resolved",
+    "disputed",
+    "rejected",
+    "escalation_requested",
+    "escalated",
+    "closed"
+  ],
+  "transitions": [
+    {
+      "id": "sm-valid-draft-ready",
+      "from": "draft",
+      "to": "ready_for_submission",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-ack-with-ref",
+      "from": "delivered_but_unacknowledged",
+      "to": "officially_acknowledged",
+      "official_reference": "PG20261128001",
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-under-review-assigned",
+      "from": "under_review",
+      "to": "assigned",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-assigned-in-progress",
+      "from": "assigned",
+      "to": "in_progress",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-in-progress-info-req",
+      "from": "in_progress",
+      "to": "additional_information_requested",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-info-req-under-review",
+      "from": "additional_information_requested",
+      "to": "under_review",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-escalation-req-escalated",
+      "from": "escalation_requested",
+      "to": "escalated",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-escalated-resolution-reported",
+      "from": "escalated",
+      "to": "resolution_reported",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-resolved-closed",
+      "from": "resolved",
+      "to": "closed",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-valid-rejected-escalation-req",
+      "from": "rejected",
+      "to": "escalation_requested",
+      "official_reference": null,
+      "allowed": true
+    },
+    {
+      "id": "sm-invalid-ack-without-ref",
+      "from": "delivered_but_unacknowledged",
+      "to": "officially_acknowledged",
+      "official_reference": null,
+      "allowed": false
+    },
+    {
+      "id": "sm-invalid-ack-empty-ref",
+      "from": "delivered_but_unacknowledged",
+      "to": "officially_acknowledged",
+      "official_reference": "",
+      "allowed": false
+    },
+    {
+      "id": "sm-invalid-draft-resolved",
+      "from": "draft",
+      "to": "resolved",
+      "official_reference": null,
+      "allowed": false
+    },
+    {
+      "id": "sm-invalid-closed-draft",
+      "from": "closed",
+      "to": "draft",
+      "official_reference": null,
+      "allowed": false
+    }
+  ]
+}

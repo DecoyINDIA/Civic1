@@ -1,0 +1,36 @@
+{
+  "version": "1.0.0",
+  "description": "Golden conformance fixtures for public coordinate rounding (~110-150m, 3 decimal places).",
+  "cases": [
+    {
+      "id": "coord-bbsr-lat",
+      "input": 20.296123,
+      "expected": 20.296
+    },
+    {
+      "id": "coord-bbsr-lon",
+      "input": 85.824678,
+      "expected": 85.825
+    },
+    {
+      "id": "coord-saheed-lat",
+      "input": 20.2894,
+      "expected": 20.289
+    },
+    {
+      "id": "coord-saheed-lon",
+      "input": 85.8476,
+      "expected": 85.848
+    },
+    {
+      "id": "coord-negative",
+      "input": -20.1234,
+      "expected": -20.123
+    },
+    {
+      "id": "coord-zero",
+      "input": 0.0,
+      "expected": 0.0
+    }
+  ]
+}

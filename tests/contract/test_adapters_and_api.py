@@ -2,9 +2,9 @@ import json
 import threading
 import unittest
 from urllib.request import Request, urlopen
-from backend.runtime_py.storage import Civic1Store
-from backend.runtime_py.duplicate_detector import find_potential_duplicates
-from backend.runtime_py.server import create_server
+from tools.reference_py.storage import Civic1Store
+from tools.reference_py.duplicate_detector import find_potential_duplicates
+from tools.reference_py.server import create_server
 
 
 class TestAdaptersDuplicatesAndHttpApi(unittest.TestCase):

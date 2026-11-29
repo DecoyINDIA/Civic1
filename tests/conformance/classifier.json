@@ -1,0 +1,68 @@
+{
+  "version": "1.0.0",
+  "description": "Golden conformance fixtures for deterministic grievance classification, transliteration, and emergency detection.",
+  "cases": [
+    {
+      "id": "clf-en-pothole",
+      "text": "Large pothole near Saheed Nagar main lane",
+      "language": "en",
+      "expected_category_id": "roads_transport_infra",
+      "expected_subcategory_id": "potholes",
+      "expected_default_visibility": "public",
+      "expected_is_emergency": false,
+      "expected_needs_clarification": false
+    },
+    {
+      "id": "clf-hi-pothole",
+      "text": "सड़क पर बड़ा गड्ढा है",
+      "language": "hi",
+      "expected_category_id": "roads_transport_infra",
+      "expected_subcategory_id": "potholes",
+      "expected_default_visibility": "public",
+      "expected_is_emergency": false,
+      "expected_needs_clarification": false
+    },
+    {
+      "id": "clf-or-garbage",
+      "text": "ଆମ ଗଳିରେ ଅଳିଆ ଜମା ହୋଇଛି",
+      "language": "or",
+      "expected_category_id": "municipal_services",
+      "expected_subcategory_id": "garbage_accumulation",
+      "expected_default_visibility": "public",
+      "expected_is_emergency": false,
+      "expected_needs_clarification": false
+    },
+    {
+      "id": "clf-translit-pothole",
+      "text": "Huge gaddha on rasta near Jaydev Vihar",
+      "language": "en",
+      "expected_category_id": "roads_transport_infra",
+      "expected_subcategory_id": "potholes",
+      "expected_default_visibility": "public",
+      "expected_is_emergency": false,
+      "expected_needs_clarification": false
+    },
+    {
+      "id": "clf-emergency-wire",
+      "text": "Sparking exposed wire hanging low near electric pole in Patia",
+      "language": "en",
+      "expected_category_id": "electricity",
+      "expected_subcategory_id": "exposed_electrical_wires",
+      "expected_default_visibility": "public",
+      "expected_is_emergency": true,
+      "expected_emergency_type": "electrical_hazard",
+      "expected_helpline_substring": "1912",
+      "expected_needs_clarification": false
+    },
+    {
+      "id": "clf-low-confidence",
+      "text": "Something feels wrong here",
+      "language": "en",
+      "expected_category_id": "other",
+      "expected_subcategory_id": "general_other",
+      "expected_default_visibility": "private",
+      "expected_is_emergency": false,
+      "expected_needs_clarification": true
+    }
+  ]
+}

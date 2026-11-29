@@ -1,5 +1,5 @@
 import unittest
-from backend.runtime_py.storage import Civic1Store
+from tools.reference_py.storage import Civic1Store
 
 
 class TestPrivacyAndIsolation(unittest.TestCase):

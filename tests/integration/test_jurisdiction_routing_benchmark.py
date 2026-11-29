@@ -1,5 +1,5 @@
 import unittest
-from backend.runtime_py.jurisdiction_router import JurisdictionResolutionEngine
+from tools.reference_py.jurisdiction_router import JurisdictionResolutionEngine
 
 
 # Representative 20-case Bhubaneswar & Odisha pilot routing benchmark (Gate G3 >= 95% target)

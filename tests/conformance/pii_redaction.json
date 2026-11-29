@@ -1,0 +1,45 @@
+{
+  "version": "1.0.0",
+  "description": "Golden conformance fixtures for DPDP PII scanning and redaction.",
+  "cases": [
+    {
+      "id": "pii-phone-email-aadhaar",
+      "input": "Garbage pile outside my house, call 9861012345 or mail test@example.com; ID 1234 5678 9012",
+      "expected_indicators": [
+        "phone_number",
+        "email_address",
+        "aadhaar_like_id"
+      ],
+      "forbidden_substrings": [
+        "9861012345",
+        "test@example.com",
+        "1234 5678 9012"
+      ],
+      "expected_tokens": [
+        "[REDACTED_PHONE_NUMBER]",
+        "[REDACTED_EMAIL_ADDRESS]",
+        "[REDACTED_AADHAAR_LIKE_ID]"
+      ]
+    },
+    {
+      "id": "pii-plus91-phone",
+      "input": "Contact +91 9876543210 regarding broken streetlight near Unit-IV",
+      "expected_indicators": [
+        "phone_number"
+      ],
+      "forbidden_substrings": [
+        "9876543210"
+      ],
+      "expected_tokens": [
+        "[REDACTED_PHONE_NUMBER]"
+      ]
+    },
+    {
+      "id": "pii-clean",
+      "input": "Large pothole near Saheed Nagar main lane causing traffic congestion",
+      "expected_indicators": [],
+      "forbidden_substrings": [],
+      "expected_tokens": []
+    }
+  ]
+}

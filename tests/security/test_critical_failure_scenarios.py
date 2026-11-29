@@ -9,9 +9,9 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from PIL import Image
-from backend.runtime_py.auth import MAX_OTP_ATTEMPTS, AuthService
-from backend.runtime_py.server import create_server
-from backend.runtime_py.storage import Civic1Store
+from tools.reference_py.auth import MAX_OTP_ATTEMPTS, AuthService
+from tools.reference_py.server import create_server
+from tools.reference_py.storage import Civic1Store
 
 
 def _http_json(url: str, method: str = "GET", payload: dict | None = None, headers: dict | None = None):
