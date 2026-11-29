@@ -13,178 +13,1265 @@ security:
 paths:
   /health:
     get:
+      operationId: health
       summary: Service and database health check
       security: []
       responses:
         "200":
           description: Service healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
   /auth/otp/request:
     post:
+      operationId: requestOtp
       summary: Request mobile or email OTP (no Aadhaar required)
       security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpRequest"
       responses:
         "202":
           description: OTP dispatched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpRequestResponse"
   /auth/otp/verify:
     post:
+      operationId: verifyOtp
       summary: Verify OTP and issue session tokens
       security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpVerifyRequest"
       responses:
         "200":
           description: Authenticated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpVerifyResponse"
   /profile:
     get:
+      operationId: getProfile
       summary: Get authenticated citizen profile and privacy preferences
       responses:
         "200":
           description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
     patch:
+      operationId: patchProfile
       summary: Update profile, language, and notification preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfilePatchRequest"
       responses:
         "200":
           description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
   /profile/export:
     post:
+      operationId: exportProfile
       summary: Request DPDP personal data export
       responses:
         "200":
           description: Export payload generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileExportResponse"
   /profile/delete:
     post:
+      operationId: deleteProfile
       summary: Request DPDP account deletion
       responses:
         "202":
           description: Account deletion workflow recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileDeleteResponse"
   /categories:
     get:
+      operationId: listCategories
       summary: List extensible grievance category hierarchy
       security: []
       responses:
         "200":
           description: Category tree
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoriesResponse"
   /authorities:
     get:
+      operationId: listAuthorities
       summary: Query verified Government Authority Registry
       security: []
       responses:
         "200":
           description: Authority list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthoritiesResponse"
   /classify:
     post:
+      operationId: classify
       summary: Hybrid deterministic + optional AI grievance classification & emergency/PII check
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClassifyRequest"
       responses:
         "200":
           description: Structured classification result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClassificationResult"
   /jurisdictions/resolve:
     post:
+      operationId: resolveJurisdiction
       summary: Resolve responsible authority from coordinates, category, and road/infrastructure ownership
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveJurisdictionRequest"
       responses:
         "200":
           description: Ranked candidate authorities with confidence and uncertainty disclosures
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JurisdictionResolution"
   /grievances:
     post:
+      operationId: createGrievance
       summary: Create or sync a grievance draft (supports Idempotency-Key)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGrievanceRequest"
       responses:
         "201":
           description: Grievance created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrievanceRecord"
     get:
+      operationId: listMyGrievances
       summary: List authenticated citizen's grievances (My Reports)
       responses:
         "200":
           description: Citizen grievances
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrievanceListResponse"
   /grievances/{id}:
     get:
+      operationId: getGrievance
       summary: Get grievance detail, status timeline, and official references (enforces private isolation)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Grievance detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GrievanceRecord"
         "403":
           description: Forbidden access to private grievance
   /grievances/{id}/confirm-submit:
     post:
+      operationId: confirmSubmit
       summary: Explicitly confirm and queue grievance submission via authorized adapter
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmSubmitRequest"
       responses:
         "200":
           description: Submission queued or assisted packet generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmSubmitResponse"
   /grievances/{id}/official-reference:
     post:
+      operationId: recordOfficialReference
       summary: Record citizen-provided official portal reference number (Level C/D)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfficialReferenceRequest"
       responses:
         "200":
           description: Official reference linked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfficialReferenceResponse"
   /grievances/{id}/escalate:
     post:
+      operationId: escalateGrievance
       summary: Prepare or submit eligible grievance escalation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EscalateRequest"
       responses:
         "200":
           description: Escalation recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EscalateResponse"
   /grievances/{id}/verify-resolution:
     post:
+      operationId: verifyResolution
       summary: Citizen verification of authority-reported resolution (confirm or dispute)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VerifyResolutionRequest"
       responses:
         "200":
           description: Resolution verified or disputed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerifyResolutionResponse"
   /grievances/{id}/evidence:
     post:
+      operationId: uploadEvidence
       summary: Upload EXIF-stripped image, PDF, or audio evidence for a grievance owned by the caller
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadEvidenceRequest"
       responses:
         "201":
           description: Evidence stored and scanned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvidenceRecord"
         "403":
           description: Forbidden access to another citizen's grievance
   /notifications:
     get:
+      operationId: listNotifications
       summary: List authenticated citizen's privacy-safe status and escalation notifications
       responses:
         "200":
           description: Citizen notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationsResponse"
   /public/issues:
     get:
+      operationId: listPublicIssues
       summary: Public civic issue discovery feed (strictly excludes private grievances, approximates location)
       security: []
+      parameters:
+        - name: category_id
+          in: query
+          required: false
+          schema:
+            type: string
       responses:
         "200":
           description: Public civic issues
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicIssuesResponse"
   /public/map:
     get:
+      operationId: getPublicMap
       summary: Geospatial bounding-box query for civic issue map with public location precision
       security: []
+      parameters:
+        - name: min_lat
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: max_lat
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: min_lon
+          in: query
+          required: false
+          schema:
+            type: number
+        - name: max_lon
+          in: query
+          required: false
+          schema:
+            type: number
       responses:
         "200":
           description: Clustered/approximate public markers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicMapResponse"
   /public/issues/{id}/confirm:
     post:
+      operationId: confirmPublicIssue
       summary: Community confirmation of a public infrastructure issue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmPublicIssueRequest"
       responses:
         "200":
           description: Confirmation recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmPublicIssueResponse"
   /public/issues/{id}/comments:
     post:
+      operationId: addPublicComment
       summary: Add moderated community update or discussion comment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddCommentRequest"
       responses:
         "201":
           description: Comment queued/published
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AddCommentResponse"
   /moderation/cases:
     get:
+      operationId: getModerationCases
       summary: List moderation queue (Admin/Moderator RBAC)
       responses:
         "200":
           description: Moderation cases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModerationCasesResponse"
   /admin/audit-logs:
     get:
+      operationId: getAdminAuditLogs
       summary: Retrieve immutable administrative audit logs (Admin RBAC)
       responses:
         "200":
           description: Audit events
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogsResponse"
   /admin/metrics:
     get:
+      operationId: getAdminMetrics
       summary: Retrieve platform operational, outbox, and SLA health metrics (Admin RBAC)
       responses:
         "200":
           description: Admin operational metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminMetricsResponse"
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  schemas:
+    Visibility:
+      type: string
+      enum:
+        - public
+        - private
+    CapabilityLevel:
+      type: string
+      enum:
+        - A
+        - B
+        - C
+        - D
+        - E
+    GrievanceStatus:
+      type: string
+      enum:
+        - draft
+        - awaiting_clarification
+        - ready_for_submission
+        - awaiting_citizen_confirmation
+        - queued
+        - submission_attempted
+        - submission_failed
+        - delivered_but_unacknowledged
+        - officially_acknowledged
+        - under_review
+        - assigned
+        - in_progress
+        - additional_information_requested
+        - resolution_reported
+        - citizen_verification_pending
+        - resolved
+        - disputed
+        - rejected
+        - escalation_requested
+        - escalated
+        - closed
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - service
+        - pilot_geography
+        - government_affiliation
+      properties:
+        status:
+          type: string
+        service:
+          type: string
+        pilot_geography:
+          type: string
+        government_affiliation:
+          type: boolean
+    OtpRequest:
+      type: object
+      required:
+        - identifier
+      properties:
+        identifier:
+          type: string
+        channel:
+          type: string
+    OtpRequestResponse:
+      type: object
+      required:
+        - identifier
+        - channel
+        - expires_in_seconds
+      properties:
+        identifier:
+          type: string
+        channel:
+          type: string
+        expires_in_seconds:
+          type: integer
+        dev_test_otp:
+          type: string
+          nullable: true
+    OtpVerifyRequest:
+      type: object
+      required:
+        - identifier
+        - code
+      properties:
+        identifier:
+          type: string
+        code:
+          type: string
+        display_name:
+          type: string
+          nullable: true
+        language:
+          type: string
+          nullable: true
+    UserRecord:
+      type: object
+      required:
+        - id
+        - display_name
+        - preferred_language
+        - role
+        - status
+        - created_at
+      properties:
+        id:
+          type: string
+        display_name:
+          type: string
+        preferred_language:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
+    OtpVerifyResponse:
+      type: object
+      required:
+        - access_token
+        - token_type
+        - user
+      properties:
+        access_token:
+          type: string
+        token_type:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserRecord"
+    ProfileResponse:
+      type: object
+      required:
+        - profile
+      properties:
+        profile:
+          $ref: "#/components/schemas/UserRecord"
+    ProfilePatchRequest:
+      type: object
+      properties:
+        display_name:
+          type: string
+          nullable: true
+        preferred_language:
+          type: string
+          nullable: true
+    ProfileExportResponse:
+      type: object
+      required:
+        - grievances
+        - exported_at
+      properties:
+        user:
+          $ref: "#/components/schemas/UserRecord"
+        grievances:
+          type: array
+          items:
+            $ref: "#/components/schemas/GrievanceRecord"
+        exported_at:
+          type: string
+    ProfileDeleteResponse:
+      type: object
+      required:
+        - user_id
+        - status
+        - pii_scrubbed
+      properties:
+        user_id:
+          type: string
+        status:
+          type: string
+        pii_scrubbed:
+          type: boolean
+    CategoryRecord:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    CategoriesResponse:
+      type: object
+      required:
+        - categories
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CategoryRecord"
+    AuthorityRecord:
+      type: object
+      required:
+        - id
+        - official_name
+        - government_level
+        - submission_capability_level
+        - official_website
+        - official_grievance_portal
+        - verification_source
+        - last_verified_at
+      properties:
+        id:
+          type: string
+        official_name:
+          type: string
+        government_level:
+          type: string
+        submission_capability_level:
+          $ref: "#/components/schemas/CapabilityLevel"
+        official_website:
+          type: string
+        official_grievance_portal:
+          type: string
+        verification_source:
+          type: string
+        last_verified_at:
+          type: string
+    AuthoritiesResponse:
+      type: object
+      required:
+        - authorities
+      properties:
+        authorities:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthorityRecord"
+    ClassifyRequest:
+      type: object
+      required:
+        - description
+      properties:
+        description:
+          type: string
+        language:
+          type: string
+          nullable: true
+    EmergencyInfo:
+      type: object
+      required:
+        - is_emergency
+      properties:
+        is_emergency:
+          type: boolean
+        emergency_type:
+          type: string
+          nullable: true
+        recommended_helplines:
+          type: string
+          nullable: true
+        disclaimer:
+          type: string
+          nullable: true
+    ClassificationResult:
+      type: object
+      required:
+        - category_id
+        - subcategory_id
+        - classification_confidence
+        - default_visibility
+        - emergency
+        - sensitive_info_indicators
+        - public_redacted_preview
+        - needs_clarification
+        - suggested_description
+      properties:
+        category_id:
+          type: string
+        subcategory_id:
+          type: string
+        classification_confidence:
+          type: number
+        default_visibility:
+          $ref: "#/components/schemas/Visibility"
+        emergency:
+          $ref: "#/components/schemas/EmergencyInfo"
+        sensitive_info_indicators:
+          type: array
+          items:
+            type: string
+        public_redacted_preview:
+          type: string
+        needs_clarification:
+          type: boolean
+        suggested_description:
+          type: string
+    ResolveJurisdictionRequest:
+      type: object
+      required:
+        - latitude
+        - longitude
+        - category_id
+        - subcategory_id
+        - description
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+        category_id:
+          type: string
+        subcategory_id:
+          type: string
+        description:
+          type: string
+        address_hint:
+          type: string
+          nullable: true
+    JurisdictionResolution:
+      type: object
+      required:
+        - primary_authority
+        - candidate_authorities
+        - jurisdiction_confidence
+        - in_pilot_coverage
+        - uncertainty_disclosure
+        - requires_clarification
+      properties:
+        primary_authority:
+          $ref: "#/components/schemas/AuthorityRecord"
+        candidate_authorities:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuthorityRecord"
+        jurisdiction_confidence:
+          type: number
+        in_pilot_coverage:
+          type: boolean
+        uncertainty_disclosure:
+          type: string
+        requires_clarification:
+          type: boolean
+    CreateGrievanceRequest:
+      type: object
+      required:
+        - title
+        - description
+        - latitude
+        - longitude
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+        address_hint:
+          type: string
+          nullable: true
+        language:
+          type: string
+          nullable: true
+    GrievanceRecord:
+      type: object
+      required:
+        - id
+        - title
+        - category_id
+        - subcategory_id
+        - visibility
+      properties:
+        id:
+          type: string
+        civic1_code:
+          type: string
+          nullable: true
+        reporter_user_id:
+          type: string
+          nullable: true
+        title:
+          type: string
+        public_redacted_description:
+          type: string
+          nullable: true
+        original_description:
+          type: string
+          nullable: true
+        category_id:
+          type: string
+        subcategory_id:
+          type: string
+        visibility:
+          $ref: "#/components/schemas/Visibility"
+        status:
+          type: string
+          nullable: true
+        internal_status:
+          $ref: "#/components/schemas/GrievanceStatus"
+        official_status:
+          type: string
+          nullable: true
+        official_reference:
+          type: string
+          nullable: true
+        official_reference_number:
+          type: string
+          nullable: true
+        assigned_authority_id:
+          type: string
+          nullable: true
+        latitude:
+          type: number
+          nullable: true
+        longitude:
+          type: number
+          nullable: true
+        public_latitude:
+          type: number
+          nullable: true
+        public_longitude:
+          type: number
+          nullable: true
+        emergency_detected:
+          type: boolean
+          nullable: true
+        confirmation_count:
+          type: integer
+          nullable: true
+        created_at:
+          type: string
+          nullable: true
+    GrievanceListResponse:
+      type: object
+      required:
+        - grievances
+      properties:
+        grievances:
+          type: array
+          items:
+            $ref: "#/components/schemas/GrievanceRecord"
+    ConfirmSubmitRequest:
+      type: object
+      properties:
+        idempotency_key:
+          type: string
+          nullable: true
+    ConfirmSubmitResponse:
+      type: object
+      required:
+        - capability_level
+        - adapter_name
+        - submission_status
+        - disclosure
+        - next_steps
+        - idempotency_key
+      properties:
+        capability_level:
+          $ref: "#/components/schemas/CapabilityLevel"
+        adapter_name:
+          type: string
+        submission_status:
+          type: string
+        official_reference:
+          type: string
+          nullable: true
+        disclosure:
+          type: string
+        next_steps:
+          type: array
+          items:
+            type: string
+        idempotency_key:
+          type: string
+    OfficialReferenceRequest:
+      type: object
+      required:
+        - official_reference
+      properties:
+        official_reference:
+          type: string
+    OfficialReferenceResponse:
+      type: object
+      required:
+        - grievance_id
+        - internal_status
+        - official_reference
+      properties:
+        grievance_id:
+          type: string
+        internal_status:
+          type: string
+        official_reference:
+          type: string
+    EscalateRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          nullable: true
+    EscalateResponse:
+      type: object
+      required:
+        - grievance_id
+        - internal_status
+        - reason
+      properties:
+        grievance_id:
+          type: string
+        internal_status:
+          type: string
+        reason:
+          type: string
+    VerifyResolutionRequest:
+      type: object
+      required:
+        - confirmed_resolved
+      properties:
+        confirmed_resolved:
+          type: boolean
+        notes:
+          type: string
+          nullable: true
+    VerifyResolutionResponse:
+      type: object
+      required:
+        - grievance_id
+        - internal_status
+      properties:
+        grievance_id:
+          type: string
+        internal_status:
+          type: string
+    UploadEvidenceRequest:
+      type: object
+      required:
+        - filename
+        - mime_type
+        - content_base64
+      properties:
+        filename:
+          type: string
+        mime_type:
+          type: string
+        content_base64:
+          type: string
+    EvidenceRecord:
+      type: object
+      required:
+        - id
+        - grievance_id
+        - uploader_user_id
+        - filename
+        - mime_type
+        - size_bytes
+        - created_at
+      properties:
+        id:
+          type: string
+        grievance_id:
+          type: string
+        uploader_user_id:
+          type: string
+        filename:
+          type: string
+        mime_type:
+          type: string
+        size_bytes:
+          type: integer
+        created_at:
+          type: string
+    NotificationRecord:
+      type: object
+      required:
+        - id
+        - user_id
+        - event_type
+        - lockscreen_safe_title
+        - detail_body
+        - read_flag
+        - created_at
+      properties:
+        id:
+          type: string
+        user_id:
+          type: string
+        event_type:
+          type: string
+        lockscreen_safe_title:
+          type: string
+        detail_body:
+          type: string
+        read_flag:
+          type: boolean
+        created_at:
+          type: string
+    NotificationsResponse:
+      type: object
+      required:
+        - notifications
+      properties:
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationRecord"
+    PublicIssuesResponse:
+      type: object
+      required:
+        - issues
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/GrievanceRecord"
+    PublicMapMarker:
+      type: object
+      required:
+        - id
+        - civic1_code
+        - category_id
+        - latitude
+        - longitude
+      properties:
+        id:
+          type: string
+        civic1_code:
+          type: string
+        category_id:
+          type: string
+        latitude:
+          type: number
+        longitude:
+          type: number
+    PublicMapCluster:
+      type: object
+      required:
+        - latitude
+        - longitude
+        - count
+        - issues
+      properties:
+        latitude:
+          type: number
+        longitude:
+          type: number
+        count:
+          type: integer
+        issues:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicMapMarker"
+    PublicMapResponse:
+      type: object
+      required:
+        - clusters
+      properties:
+        clusters:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicMapCluster"
+    ConfirmPublicIssueRequest:
+      type: object
+      properties:
+        confirmation_type:
+          type: string
+          nullable: true
+    ConfirmPublicIssueResponse:
+      type: object
+      required:
+        - grievance_id
+        - confirmation_type
+        - confirmations_count
+      properties:
+        grievance_id:
+          type: string
+        confirmation_type:
+          type: string
+        confirmations_count:
+          type: integer
+    AddCommentRequest:
+      type: object
+      required:
+        - body
+      properties:
+        body:
+          type: string
+    AddCommentResponse:
+      type: object
+      required:
+        - comment_id
+        - moderation_status
+      properties:
+        comment_id:
+          type: string
+        moderation_status:
+          type: string
+    ModerationCaseRecord:
+      type: object
+      required:
+        - id
+        - target_type
+        - target_id
+        - reason_code
+        - status
+        - created_at
+      properties:
+        id:
+          type: string
+        target_type:
+          type: string
+        target_id:
+          type: string
+        reason_code:
+          type: string
+        status:
+          type: string
+        created_at:
+          type: string
+    ModerationCasesResponse:
+      type: object
+      required:
+        - cases
+      properties:
+        cases:
+          type: array
+          items:
+            $ref: "#/components/schemas/ModerationCaseRecord"
+    AuditEventRecord:
+      type: object
+      required:
+        - id
+        - actor_role
+        - action
+      properties:
+        id:
+          type: string
+        actor_user_id:
+          type: string
+          nullable: true
+        actor_id:
+          type: string
+          nullable: true
+        actor_role:
+          type: string
+        action:
+          type: string
+        resource_type:
+          type: string
+          nullable: true
+        target_type:
+          type: string
+          nullable: true
+        resource_id:
+          type: string
+          nullable: true
+        target_id:
+          type: string
+          nullable: true
+        occurred_at:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          nullable: true
+    AuditLogsResponse:
+      type: object
+      required:
+        - audit_events
+      properties:
+        audit_logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEventRecord"
+        audit_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEventRecord"
+    AdminMetricsResponse:
+      type: object
+      required:
+        - total_grievances
+        - public_issues
+        - private_grievances
+        - open_moderation_cases
+      properties:
+        total_grievances:
+          type: integer
+        public_issues:
+          type: integer
+        private_grievances:
+          type: integer
+        open_moderation_cases:
+          type: integer

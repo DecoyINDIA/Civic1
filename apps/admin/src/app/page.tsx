@@ -3,9 +3,11 @@
 import React, { useState } from "react";
 import {
   Civic1ApiClient,
+  type AdminMetricsResponse,
   type AuditEventRecord,
   type AuthorityRecord,
-} from "@civic1/contracts/client";
+  type ModerationCaseRecord,
+} from "@civic1/contracts/generated/client";
 
 const PILOT_AUTHORITIES: AuthorityRecord[] = [
   {
@@ -66,9 +68,9 @@ export default function AdminDashboardPage() {
   );
   const [token, setToken] = useState("");
   const [authorities, setAuthorities] = useState<AuthorityRecord[]>(PILOT_AUTHORITIES);
-  const [moderationCases, setModerationCases] = useState<Array<Record<string, unknown>>>([]);
+  const [moderationCases, setModerationCases] = useState<ModerationCaseRecord[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditEventRecord[]>([]);
-  const [metrics, setMetrics] = useState<Record<string, unknown> | null>(null);
+  const [metrics, setMetrics] = useState<AdminMetricsResponse | null>(null);
   const [statusNote, setStatusNote] = useState<string>(
     "Loaded verified Bhubaneswar pilot authority registry. Connect with an authorized moderator/admin Bearer token to query live moderation, metrics, and audit logs.",
   );

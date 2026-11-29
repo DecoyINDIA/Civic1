@@ -153,10 +153,12 @@ dependencies = [
  "civic1-domain",
  "civic1-integrations",
  "civic1-workers",
+ "http",
  "rand",
  "serde",
  "serde_json",
  "tokio",
+ "tower",
  "uuid",
 ]
 

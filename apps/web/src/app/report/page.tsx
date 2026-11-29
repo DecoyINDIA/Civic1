@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import React, { useMemo, useState } from "react";
-import type { Visibility } from "@civic1/contracts/client";
+import type { Visibility } from "@civic1/contracts/generated/types";
 import {
   BHUBANESWAR_ZONES,
   classifyClient,

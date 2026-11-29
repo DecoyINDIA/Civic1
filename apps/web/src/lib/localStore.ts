@@ -1,4 +1,4 @@
-import type { Visibility } from "@civic1/contracts/client";
+import type { Visibility } from "@civic1/contracts/generated/types";
 
 export interface LocalReport {
   id: string;
