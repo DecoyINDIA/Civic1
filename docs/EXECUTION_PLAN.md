@@ -154,7 +154,7 @@ External track (§6) runs in parallel from day 1 and gates F.
 | S1 | 1 | Done (merged) | wp-s1 | `a1d028f` | APPROVE (verifier) |
 | B3 | 1 | Done (merged) | wp-b3 | `df25c83` | APPROVE (verifier) |
 | B4 | 1 | Done (merged) | wp-b4 | `ad361e2` | APPROVE (verifier) |
-| B5 | 1 | Not started | — | — | — |
+| B5 | 1 | Done (merged) | wp-b5-2 | `6d3b419` | APPROVE (verifier) |
 | B1 | 2 | Done (merged) | wp-b1 | `97dd854` | APPROVE (verifier) |
 | B2 | 2 | Done (merged) | wp-b2 | `774de62` | APPROVE (verifier) |
 | B6 | 2 | Done (merged) | wp-b6 | `2a248a9` | APPROVE (verifier) |
