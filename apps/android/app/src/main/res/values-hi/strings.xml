@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED FILE — DO NOT EDIT DIRECTLY. Run: node tools/i18n/generate.mjs -->
 <resources>
     <string name="app_name">Civic1</string>
     <string name="nav_home">होम</string>
@@ -8,6 +9,23 @@
     <string name="nav_profile">प्रोफ़ाइल</string>
     <string name="action_report_issue">समस्या रिपोर्ट करें</string>
     <string name="action_confirm_submit">पुष्टि करें और भेजें</string>
+    <string name="action_save_draft">ऑफ़लाइन ड्राफ्ट सहेजें</string>
+    <string name="action_verify_resolution">समाधान सत्यापित करें</string>
+    <string name="action_confirm_issue">समस्या की पुष्टि करें</string>
+    <string name="action_follow">फ़ॉलो करें</string>
     <string name="disclosure_independent">Civic1 एक स्वतंत्र नागरिक मंच है और किसी भी सरकारी संस्था से संबद्ध नहीं है।</string>
-    <string name="disclosure_emergency">Civic1 आपातकालीन सेवा नहीं है। तत्काल खतरे के लिए 112, 108, या 1912 पर कॉल करें।</string>
+    <string name="disclosure_emergency">Civic1 आपातकालीन सेवा नहीं है। तत्काल खतरे के लिए 112 (आपातकाल), 108 (एम्बुलेंस), या 1912 (बिजली खतरा) पर कॉल करें।</string>
+    <string name="disclosure_no_guarantee">शिकायत दर्ज करना उपलब्ध माध्यमों से आपकी रिपोर्ट भेजने में सहायता करता है; Civic1 सरकारी कार्रवाई की गारंटी नहीं दे सकता।</string>
+    <string name="trust_citizen_reported">नागरिक द्वारा रिपोर्ट</string>
+    <string name="trust_community_confirmed">समुदाय द्वारा पुष्ट</string>
+    <string name="trust_moderated">मॉडरेटेड</string>
+    <string name="trust_officially_acknowledged">आधिकारिक रूप से प्राप्त</string>
+    <string name="trust_authority_reported_resolution">प्राधिकरण द्वारा समाधान सूचित</string>
+    <string name="trust_citizen_verified_resolution">नागरिक द्वारा सत्यापित समाधान</string>
+    <string name="page_home_title">एक नागरिक। एक ऐप। सही प्राधिकरण।</string>
+    <string name="page_home_subtitle">भुवनेश्वर, ओडिशा में गड्ढे, कचरा, खराब स्ट्रीटलाइट, पानी के रिसाव या बिजली की समस्या 30–60 सेकंड में रिपोर्ट करें।</string>
+    <string name="page_explore_title">सार्वजनिक नागरिक समस्याएं खोजें (भुवनेश्वर)</string>
+    <string name="page_report_title">समस्या रिपोर्ट करें (30–60 सेकंड प्रक्रिया)</string>
+    <string name="page_my_reports_title">मेरी रिपोर्ट और ऑफ़लाइन ड्राफ्ट</string>
+    <string name="page_profile_title">प्रोफ़ाइल, सुगम्यता और DPDP नियंत्रण</string>
 </resources>

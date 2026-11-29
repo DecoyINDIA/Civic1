@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- GENERATED FILE — DO NOT EDIT DIRECTLY. Run: node tools/i18n/generate.mjs -->
 <resources>
     <string name="app_name">Civic1</string>
     <string name="nav_home">ହୋମ୍</string>
@@ -8,6 +9,23 @@
     <string name="nav_profile">ପ୍ରୋଫାଇଲ୍</string>
     <string name="action_report_issue">ସମସ୍ୟା ଅଭିଯୋଗ କରନ୍ତୁ</string>
     <string name="action_confirm_submit">ନିଶ୍ଚିତ କରନ୍ତୁ ଏବଂ ପଠାନ୍ତୁ</string>
-    <string name="disclosure_independent">Civic1 ଏକ ସ୍ୱାଧୀନ ନାଗରିକ ମଞ୍ଚ ଏବଂ କୌଣସି ସରକାରୀ ସଂସ୍ଥା ସହିତ ଜଡିତ ନୁହେଁ।</string>
-    <string name="disclosure_emergency">Civic1 ଜରୁରୀକାଳୀନ ସେବା ନୁହେଁ। ତୁରନ୍ତ ବିପଦ ପାଇଁ 112, 108, କିମ୍ବା 1912 ରେ କଲ୍ କରନ୍ତୁ।</string>
+    <string name="action_save_draft">ଅଫଲାଇନ୍ ଡ୍ରାଫ୍ଟ ସେଭ୍ କରନ୍ତୁ</string>
+    <string name="action_verify_resolution">ସମାଧାନ ଯାଞ୍ଚ କରନ୍ତୁ</string>
+    <string name="action_confirm_issue">ସମସ୍ୟା ନିଶ୍ଚିତ କରନ୍ତୁ</string>
+    <string name="action_follow">ଫଲୋ କରନ୍ତୁ</string>
+    <string name="disclosure_independent">Civic1 ଏକ ସ୍ୱାଧୀନ ନାଗରିକ ମଞ୍ଚ ଏବଂ ଏହା କୌଣସି ସରକାରୀ ସଂସ୍ଥା ସହିତ ଜଡିତ ନୁହେଁ।</string>
+    <string name="disclosure_emergency">Civic1 ଜରୁରୀକାଳୀନ ସେବା ନୁହେଁ। ତୁରନ୍ତ ବିପଦ ପାଇଁ 112 (ଜରୁରୀ), 108 (ଆମ୍ବୁଲାନ୍ସ), କିମ୍ବା 1912 (ବିଦ୍ୟୁତ୍ ବିପଦ) ରେ କଲ୍ କରନ୍ତୁ।</string>
+    <string name="disclosure_no_guarantee">ଅଭିଯୋଗ ଦାଖଲ କରିବା ଉପଲବ୍ଧ ମାଧ୍ୟମରେ ସାହାଯ୍ୟ କରେ; Civic1 ସରକାରୀ କାର୍ଯ୍ୟାନୁଷ୍ଠାନର ଗ୍ୟାରେଣ୍ଟି ଦିଏ ନାହିଁ।</string>
+    <string name="trust_citizen_reported">ନାଗରିକ ଅଭିଯୋଗ</string>
+    <string name="trust_community_confirmed">ସମ୍ପ୍ରଦାୟ ନିଶ୍ଚିତ</string>
+    <string name="trust_moderated">ମଡେରେଟେଡ୍</string>
+    <string name="trust_officially_acknowledged">ଆଧିକାରିକ ଭାବେ ଗ୍ରହୀତ</string>
+    <string name="trust_authority_reported_resolution">କର୍ତ୍ତୃପକ୍ଷ ଦ୍ୱାରା ସମାଧାନ ସୂଚିତ</string>
+    <string name="trust_citizen_verified_resolution">ନାଗରିକ ଦ୍ୱାରା ଯାଞ୍ଚ ସମାଧାନ</string>
+    <string name="page_home_title">ଜଣେ ନାଗରିକ। ଗୋଟିଏ ଆପ୍। ସଠିକ୍ କର୍ତ୍ତୃପକ୍ଷ।</string>
+    <string name="page_home_subtitle">ଭୁବନେଶ୍ୱର, ଓଡ଼ିଶାରେ ରାସ୍ତା ଗାତ, ଅଳିଆ, ଷ୍ଟ୍ରିଟ୍ ଲାଇଟ୍, ପାଣି ଲିକେଜ୍ କିମ୍ବା ବିଦ୍ୟୁତ୍ ସମସ୍ୟା 30–60 ସେକେଣ୍ଡରେ ଅଭିଯୋଗ କରନ୍ତୁ।</string>
+    <string name="page_explore_title">ସାର୍ବଜନୀନ ନାଗରିକ ସମସ୍ୟା ଦେଖନ୍ତୁ (ଭୁବନେଶ୍ୱର)</string>
+    <string name="page_report_title">ସମସ୍ୟା ଅଭିଯୋଗ କରନ୍ତୁ (30–60 ସେକେଣ୍ଡ ପ୍ରକ୍ରିୟା)</string>
+    <string name="page_my_reports_title">ମୋ ଅଭିଯୋଗ ଏବଂ ଅଫଲାଇନ୍ ଡ୍ରାଫ୍ଟ</string>
+    <string name="page_profile_title">ପ୍ରୋଫାଇଲ୍, ସୁଗମ୍ୟତା ଏବଂ DPDP ନିୟନ୍ତ୍ରଣ</string>
 </resources>
