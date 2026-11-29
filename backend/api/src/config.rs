@@ -4,12 +4,25 @@ use std::{fs, path::PathBuf};
 
 pub const MAX_OTP_ATTEMPTS: u32 = 5;
 pub const OTP_TTL_SECONDS: i64 = 300;
+pub const ACCESS_TOKEN_TTL_SECONDS: i64 = 900;
+pub const REFRESH_TOKEN_TTL_DAYS: i64 = 30;
+pub const OTP_RATE_WINDOW_SECONDS: i64 = 900;
+pub const OTP_REQUEST_RATE_LIMIT_MAX: u32 = 5;
+pub const OTP_VERIFY_FAIL_LOCKOUT_THRESHOLD: u32 = 5;
+pub const OTP_LOCKOUT_SECONDS: i64 = 900;
 
-pub fn should_echo_dev_otp() -> bool {
+pub fn is_dev_or_test_env() -> bool {
+    if cfg!(not(debug_assertions)) {
+        return false;
+    }
     matches!(
         std::env::var("CIVIC1_ENV").as_deref(),
         Ok("development") | Ok("test")
     )
+}
+
+pub fn should_echo_dev_otp() -> bool {
+    is_dev_or_test_env()
 }
 
 pub fn find_dataset_in(roots: &[PathBuf], rel_path: &str) -> Option<String> {

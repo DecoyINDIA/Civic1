@@ -4,7 +4,9 @@ use serde_json::{json, Value};
 use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
 use crate::{
+    auth::JwtKeyRing,
     config::{default_zones, find_dataset_in, parse_capability},
+    otp::{select_otp_provider_from_env, LogOnlyDevOtpProvider, OtpProvider},
     repo::{AuthoritySeed, CategorySeed, InMemoryRepository, PostgresRepository, Repository},
 };
 
@@ -165,6 +167,8 @@ impl ReferenceData {
 pub struct AppState {
     pub repo: Arc<dyn Repository>,
     pub refs: Arc<ReferenceData>,
+    pub jwt_keys: Arc<JwtKeyRing>,
+    pub otp_provider: Arc<dyn OtpProvider>,
 }
 
 impl AppState {
@@ -179,6 +183,10 @@ impl AppState {
                 "DATABASE_URL must be set to start civic1-api (in-memory store is disabled in production)"
                     .to_string()
             })?;
+
+        let jwt_keys = Arc::new(JwtKeyRing::from_env()?);
+        let otp_provider = select_otp_provider_from_env()
+            .map_err(|e| format!("OTP provider configuration error: {e}"))?;
 
         let refs = Arc::new(ReferenceData::load_default()?);
         let pg = PostgresRepository::connect(&database_url)
@@ -197,6 +205,8 @@ impl AppState {
         Ok(Self {
             repo: Arc::new(pg),
             refs,
+            jwt_keys,
+            otp_provider,
         })
     }
 
@@ -208,7 +218,34 @@ impl AppState {
         repo.seed_reference_data(&refs.category_seeds, &refs.authority_seeds)
             .await
             .map_err(|e| format!("Failed to seed reference data: {e}"))?;
-        Ok(Self { repo, refs })
+        Ok(Self {
+            repo,
+            refs,
+            jwt_keys: Arc::new(JwtKeyRing::dev_default()),
+            otp_provider: Arc::new(LogOnlyDevOtpProvider::new()),
+        })
+    }
+
+    pub async fn try_new_in_memory_with_auth(
+        jwt_keys: JwtKeyRing,
+        otp_provider: Arc<dyn OtpProvider>,
+    ) -> Result<Self, String> {
+        let roots = [
+            PathBuf::from("."),
+            PathBuf::from(".."),
+            PathBuf::from("../.."),
+        ];
+        let refs = Arc::new(ReferenceData::load_in(&roots)?);
+        let repo: Arc<dyn Repository> = Arc::new(InMemoryRepository::new());
+        repo.seed_reference_data(&refs.category_seeds, &refs.authority_seeds)
+            .await
+            .map_err(|e| format!("Failed to seed reference data: {e}"))?;
+        Ok(Self {
+            repo,
+            refs,
+            jwt_keys: Arc::new(jwt_keys),
+            otp_provider,
+        })
     }
 
     /// Explicit test helper using `InMemoryRepository`.

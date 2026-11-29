@@ -1,16 +1,33 @@
 use super::{
     status_to_str, AdminMetrics, AuditEvent, AuthoritySeed, CategorySeed, CommentRecord,
     EvidenceRecord, GrievanceRecord, ModerationCase, NewEvidence, NewGrievance, NotificationRecord,
-    OtpRecord, RepoError, Repository, StatusEventRecord, UserRecord,
+    OtpRecord, RateLimitStatus, RepoError, Repository, StatusEventRecord, UserRecord,
 };
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use civic1_domain::{approx_public_coord, GrievanceStatus, Visibility};
 use civic1_integrations::AuthorityRecord;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use tokio::sync::RwLock;
 use uuid::Uuid;
+
+#[derive(Clone)]
+struct InMemorySession {
+    user_id: Uuid,
+    role: String,
+    expires_at: DateTime<Utc>,
+    refresh_token_hash: Option<String>,
+    refresh_expires_at: Option<DateTime<Utc>>,
+    revoked: bool,
+}
+
+#[derive(Clone)]
+struct InMemoryRateLimit {
+    window_start: DateTime<Utc>,
+    attempt_count: u32,
+    locked_until: Option<DateTime<Utc>>,
+}
 
 #[derive(Default)]
 struct InMemoryState {
@@ -19,6 +36,9 @@ struct InMemoryState {
     identities: HashMap<(String, String), Uuid>,
     otps: HashMap<String, OtpRecord>,
     sessions: HashMap<String, (Uuid, String, DateTime<Utc>, bool)>,
+    session_records: HashMap<Uuid, InMemorySession>,
+    refresh_index: HashMap<String, Uuid>,
+    rate_limits: HashMap<(String, String), InMemoryRateLimit>,
     grievances: HashMap<Uuid, GrievanceRecord>,
     grievance_idempotency: HashMap<String, Uuid>,
     submission_keys: HashSet<String>,
@@ -161,6 +181,37 @@ impl Repository for InMemoryRepository {
         Ok(())
     }
 
+    async fn create_auth_session(
+        &self,
+        session_id: Uuid,
+        token_hash: &str,
+        user_id: Uuid,
+        role: &str,
+        expires_at: DateTime<Utc>,
+        refresh_token_hash: &str,
+        refresh_expires_at: DateTime<Utc>,
+    ) -> Result<(), RepoError> {
+        let mut st = self.state.write().await;
+        st.sessions.insert(
+            token_hash.to_string(),
+            (user_id, role.to_string(), expires_at, false),
+        );
+        st.session_records.insert(
+            session_id,
+            InMemorySession {
+                user_id,
+                role: role.to_string(),
+                expires_at,
+                refresh_token_hash: Some(refresh_token_hash.to_string()),
+                refresh_expires_at: Some(refresh_expires_at),
+                revoked: false,
+            },
+        );
+        st.refresh_index
+            .insert(refresh_token_hash.to_string(), session_id);
+        Ok(())
+    }
+
     async fn get_session_user(
         &self,
         token_hash: &str,
@@ -176,6 +227,177 @@ impl Repository for InMemoryRepository {
             return Ok(None);
         };
         Ok(Some((user.clone(), role.clone())))
+    }
+
+    async fn get_session_user_by_id(
+        &self,
+        session_id: Uuid,
+    ) -> Result<Option<(UserRecord, String)>, RepoError> {
+        let st = self.state.read().await;
+        let Some(sess) = st.session_records.get(&session_id) else {
+            return Ok(None);
+        };
+        if sess.revoked || Utc::now() >= sess.expires_at {
+            return Ok(None);
+        }
+        let Some(user) = st.users.get(&sess.user_id) else {
+            return Ok(None);
+        };
+        Ok(Some((user.clone(), sess.role.clone())))
+    }
+
+    async fn rotate_refresh_session(
+        &self,
+        current_refresh_hash: &str,
+        new_refresh_hash: &str,
+        new_expires_at: DateTime<Utc>,
+        new_refresh_expires_at: DateTime<Utc>,
+    ) -> Result<Option<(Uuid, UserRecord, String)>, RepoError> {
+        let mut st = self.state.write().await;
+        let Some(session_id) = st.refresh_index.remove(current_refresh_hash) else {
+            return Ok(None);
+        };
+        let Some(sess) = st.session_records.get_mut(&session_id) else {
+            return Ok(None);
+        };
+        let now = Utc::now();
+        if sess.revoked
+            || sess
+                .refresh_expires_at
+                .map(|exp| now >= exp)
+                .unwrap_or(true)
+        {
+            return Ok(None);
+        }
+        sess.expires_at = new_expires_at;
+        sess.refresh_token_hash = Some(new_refresh_hash.to_string());
+        sess.refresh_expires_at = Some(new_refresh_expires_at);
+        let user_id = sess.user_id;
+        let role = sess.role.clone();
+        st.refresh_index
+            .insert(new_refresh_hash.to_string(), session_id);
+        let Some(user) = st.users.get(&user_id).cloned() else {
+            return Ok(None);
+        };
+        Ok(Some((session_id, user, role)))
+    }
+
+    async fn revoke_session(&self, session_id: Uuid) -> Result<bool, RepoError> {
+        let mut st = self.state.write().await;
+        let rt_hash = if let Some(sess) = st.session_records.get_mut(&session_id) {
+            if sess.revoked {
+                return Ok(false);
+            }
+            sess.revoked = true;
+            sess.refresh_token_hash.take()
+        } else {
+            return Ok(false);
+        };
+        if let Some(rt_hash) = rt_hash {
+            st.refresh_index.remove(&rt_hash);
+        }
+        Ok(true)
+    }
+
+    async fn check_rate_limit(
+        &self,
+        scope: &str,
+        identifier_hash: &str,
+        now: DateTime<Utc>,
+        window_seconds: i64,
+        max_attempts: u32,
+    ) -> Result<RateLimitStatus, RepoError> {
+        let st = self.state.read().await;
+        let key = (scope.to_string(), identifier_hash.to_string());
+        let Some(rec) = st.rate_limits.get(&key) else {
+            return Ok(RateLimitStatus {
+                allowed: true,
+                locked_until: None,
+                remaining: max_attempts,
+            });
+        };
+        if let Some(locked_until) = rec.locked_until {
+            if now < locked_until {
+                return Ok(RateLimitStatus {
+                    allowed: false,
+                    locked_until: Some(locked_until),
+                    remaining: 0,
+                });
+            }
+        }
+        if now.signed_duration_since(rec.window_start) >= Duration::seconds(window_seconds) {
+            return Ok(RateLimitStatus {
+                allowed: true,
+                locked_until: None,
+                remaining: max_attempts,
+            });
+        }
+        let remaining = max_attempts.saturating_sub(rec.attempt_count);
+        Ok(RateLimitStatus {
+            allowed: rec.attempt_count < max_attempts,
+            locked_until: rec.locked_until,
+            remaining,
+        })
+    }
+
+    async fn check_and_record_rate_limit(
+        &self,
+        scope: &str,
+        identifier_hash: &str,
+        now: DateTime<Utc>,
+        window_seconds: i64,
+        max_attempts: u32,
+        lockout_seconds: Option<i64>,
+    ) -> Result<RateLimitStatus, RepoError> {
+        let mut st = self.state.write().await;
+        let key = (scope.to_string(), identifier_hash.to_string());
+        let rec = st.rate_limits.entry(key).or_insert(InMemoryRateLimit {
+            window_start: now,
+            attempt_count: 0,
+            locked_until: None,
+        });
+        if let Some(locked_until) = rec.locked_until {
+            if now < locked_until {
+                return Ok(RateLimitStatus {
+                    allowed: false,
+                    locked_until: Some(locked_until),
+                    remaining: 0,
+                });
+            }
+            // Lockout expired, reset window
+            rec.window_start = now;
+            rec.attempt_count = 0;
+            rec.locked_until = None;
+        }
+        if now.signed_duration_since(rec.window_start) >= Duration::seconds(window_seconds) {
+            rec.window_start = now;
+            rec.attempt_count = 0;
+            rec.locked_until = None;
+        }
+        rec.attempt_count += 1;
+        if rec.attempt_count > max_attempts {
+            if let Some(lock_secs) = lockout_seconds {
+                rec.locked_until = Some(now + Duration::seconds(lock_secs));
+            }
+            return Ok(RateLimitStatus {
+                allowed: false,
+                locked_until: rec.locked_until,
+                remaining: 0,
+            });
+        }
+        let remaining = max_attempts.saturating_sub(rec.attempt_count);
+        Ok(RateLimitStatus {
+            allowed: true,
+            locked_until: None,
+            remaining,
+        })
+    }
+
+    async fn clear_rate_limit(&self, scope: &str, identifier_hash: &str) -> Result<(), RepoError> {
+        let mut st = self.state.write().await;
+        st.rate_limits
+            .remove(&(scope.to_string(), identifier_hash.to_string()));
+        Ok(())
     }
 
     async fn get_user(&self, user_id: Uuid) -> Result<Option<UserRecord>, RepoError> {
@@ -220,6 +442,11 @@ impl Repository for InMemoryRepository {
         for (sid_uid, _, _, revoked) in st.sessions.values_mut() {
             if *sid_uid == user_id {
                 *revoked = true;
+            }
+        }
+        for sess in st.session_records.values_mut() {
+            if sess.user_id == user_id {
+                sess.revoked = true;
             }
         }
         Ok(())

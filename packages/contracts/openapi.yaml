@@ -59,6 +59,35 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/OtpVerifyResponse"
+  /auth/refresh:
+    post:
+      operationId: refreshToken
+      summary: Rotate refresh token and issue a fresh JWT access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "200":
+          description: Refreshed session tokens
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RefreshTokenResponse"
+  /auth/logout:
+    post:
+      operationId: logout
+      summary: Revoke current authenticated session
+      responses:
+        "200":
+          description: Session revoked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LogoutResponse"
   /profile:
     get:
       operationId: getProfile
@@ -613,10 +642,44 @@ components:
       properties:
         access_token:
           type: string
+        refresh_token:
+          type: string
         token_type:
           type: string
+        expires_in_seconds:
+          type: integer
         user:
           $ref: "#/components/schemas/UserRecord"
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refresh_token
+      properties:
+        refresh_token:
+          type: string
+    RefreshTokenResponse:
+      type: object
+      required:
+        - access_token
+        - refresh_token
+        - token_type
+        - expires_in_seconds
+      properties:
+        access_token:
+          type: string
+        refresh_token:
+          type: string
+        token_type:
+          type: string
+        expires_in_seconds:
+          type: integer
+    LogoutResponse:
+      type: object
+      required:
+        - revoked
+      properties:
+        revoked:
+          type: boolean
     ProfileResponse:
       type: object
       required:

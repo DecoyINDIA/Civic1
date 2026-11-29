@@ -27,6 +27,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/v1/health", get(health))
         .route("/v1/auth/otp/request", post(auth::otp_request))
         .route("/v1/auth/otp/verify", post(auth::otp_verify))
+        .route("/v1/auth/refresh", post(auth::refresh_token))
+        .route("/v1/auth/logout", post(auth::logout))
         .route(
             "/v1/profile",
             get(profile::get_profile).patch(profile::patch_profile),
