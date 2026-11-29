@@ -1,0 +1,78 @@
+{
+	email {$ACME_EMAIL:ops@civic1.in}
+	servers {
+		protocols h1 h2 h3
+	}
+}
+
+(tls_modern) {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+}
+
+(security_headers_base) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+{$CIVIC1_WWW_DOMAIN:www.civic1.in} {
+	import tls_modern
+	import security_headers_base
+	redir https://{$CIVIC1_WEB_DOMAIN:civic1.in}{uri} permanent
+}
+
+{$CIVIC1_WEB_DOMAIN:civic1.in} {
+	import tls_modern
+	import security_headers_base
+	header {
+		Permissions-Policy "camera=(self), geolocation=(self), microphone=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://{$CIVIC1_API_DOMAIN:api.civic1.in}; connect-src 'self' https://{$CIVIC1_API_DOMAIN:api.civic1.in}; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+	}
+	encode zstd gzip
+
+	handle /v1/* {
+		reverse_proxy {$API_UPSTREAM:api:8080} {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		reverse_proxy {$WEB_UPSTREAM:web:3000} {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}
+
+{$CIVIC1_ADMIN_DOMAIN:admin.civic1.in} {
+	import tls_modern
+	import security_headers_base
+	header {
+		Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://{$CIVIC1_API_DOMAIN:api.civic1.in}; connect-src 'self' https://{$CIVIC1_API_DOMAIN:api.civic1.in}; font-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+	}
+	encode zstd gzip
+
+	reverse_proxy {$ADMIN_UPSTREAM:admin:3001} {
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+{$CIVIC1_API_DOMAIN:api.civic1.in} {
+	import tls_modern
+	import security_headers_base
+	header {
+		Permissions-Policy "camera=(), geolocation=(), microphone=()"
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+	}
+	encode zstd gzip
+
+	reverse_proxy {$API_UPSTREAM:api:8080} {
+		header_up X-Real-IP {remote_host}
+	}
+}
