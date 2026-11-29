@@ -153,6 +153,8 @@ pub struct EvidenceRecord {
     pub filename: String,
     pub mime_type: String,
     pub size_bytes: usize,
+    pub exif_stripped: bool,
+    pub malware_scan_status: String,
     pub created_at: String,
 }
 
@@ -167,6 +169,10 @@ pub struct NewEvidence {
     pub size_bytes: usize,
     pub sha256_hash: String,
     pub private_object_key: String,
+    pub exif_stripped: bool,
+    pub malware_scan_status: String,
+    pub quarantined_reason: Option<String>,
+    pub storage_backend: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -410,6 +416,7 @@ pub trait Repository: Send + Sync {
     ) -> Result<ModerationCase, RepoError>;
     async fn list_moderation_cases(&self) -> Result<Vec<ModerationCase>, RepoError>;
     async fn add_evidence(&self, input: NewEvidence) -> Result<EvidenceRecord, RepoError>;
+    async fn get_evidence(&self, id: Uuid) -> Result<Option<(EvidenceRecord, String)>, RepoError>;
     async fn add_notification(
         &self,
         user_id: Uuid,

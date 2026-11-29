@@ -223,6 +223,10 @@ async fn run_repository_lifecycle_parity(repo: &dyn Repository, refs: &Reference
             size_bytes: 1024,
             sha256_hash: "a".repeat(64),
             private_object_key: format!("evidence/{gid}/doc.pdf"),
+            exif_stripped: false,
+            malware_scan_status: "clean".to_string(),
+            quarantined_reason: None,
+            storage_backend: "memory".to_string(),
         })
         .await
         .expect("add evidence");

@@ -1,4 +1,16 @@
 use base64::{engine::general_purpose::STANDARD, Engine as _};
+use image::ImageFormat;
+use std::io::Cursor;
+
+pub const DEFAULT_MAX_EVIDENCE_BYTES: usize = 10 * 1024 * 1024;
+
+pub fn max_evidence_bytes() -> usize {
+    std::env::var("EVIDENCE_MAX_BYTES")
+        .ok()
+        .and_then(|v| v.trim().parse::<usize>().ok())
+        .filter(|&n| n > 0)
+        .unwrap_or(DEFAULT_MAX_EVIDENCE_BYTES)
+}
 
 pub fn decode_base64(input: &str) -> Result<Vec<u8>, &'static str> {
     let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
@@ -23,4 +35,29 @@ pub fn valid_magic_bytes(mime_type: &str, bytes: &[u8]) -> bool {
         }
         _ => false,
     }
+}
+
+/// Re-encodes supported raster images (JPEG, PNG, WebP) to strip all EXIF, GPS,
+/// XMP, IPTC, and trailing metadata chunks. Returns `(sanitized_bytes, exif_stripped)`.
+pub fn strip_image_metadata(
+    mime_type: &str,
+    bytes: &[u8],
+) -> Result<(Vec<u8>, bool), &'static str> {
+    let format = match mime_type {
+        "image/jpeg" => ImageFormat::Jpeg,
+        "image/png" => ImageFormat::Png,
+        "image/webp" => ImageFormat::WebP,
+        "application/pdf" | "audio/wav" | "audio/mpeg" => {
+            return Ok((bytes.to_vec(), false));
+        }
+        _ => return Err("Unsupported evidence MIME type."),
+    };
+
+    let decoded = image::load_from_memory_with_format(bytes, format)
+        .map_err(|_| "Invalid or corrupted image payload.")?;
+    let mut out = Cursor::new(Vec::new());
+    decoded
+        .write_to(&mut out, format)
+        .map_err(|_| "Failed to re-encode image without metadata.")?;
+    Ok((out.into_inner(), true))
 }
