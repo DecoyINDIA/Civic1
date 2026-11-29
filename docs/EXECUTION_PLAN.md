@@ -175,4 +175,4 @@ External track (§6) runs in parallel from day 1 and gates F.
 | F1 | 6 | Done (merged; `PENDING_EXTERNAL_PENTEST`) | wp-f1 | `46bbe33` | APPROVE (verifier) |
 | F2 | 6 | Done (merged; `PENDING_COUNSEL_SIGN_OFF`) | wp-f2 | `8af7186` | APPROVE (verifier) |
 | F3 | 6 | Done (merged; `PENDING_PLAY_CONSOLE_AND_KEYSTORE`) | wp-f3 | `d3fbe77` | APPROVE (verifier) |
-| F4 | 6 | Ready (F2 done; external track gates remain) | — | — | — |
+| F4 | 6 | Done (merged; `PENDING_HUMAN_EXTERNAL` §6 gates) | wp-f4 | `5712c59` | APPROVE (verifier) |
