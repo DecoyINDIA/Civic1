@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Civic1ApiClient } from "@civic1/contracts/client";
+import { Civic1ApiClient } from "@civic1/contracts/generated/client";
 import { loadLocalReports, saveLocalReports, type LocalReport } from "@/lib/localStore";
 import { useLocalePrefs } from "@/lib/useLocalePrefs";
 
@@ -21,7 +21,7 @@ export default function ExplorePage() {
     if (apiBase) {
       const client = new Civic1ApiClient(apiBase);
       client
-        .listPublicIssues(category === "all" ? undefined : category)
+        .listPublicIssues(category === "all" ? undefined : { category_id: category })
         .then((res) => {
           if (res.issues.length > 0) {
             setIssues(
@@ -34,8 +34,8 @@ export default function ExplorePage() {
                 cat: item.category_id,
                 zoneLabel: "Bhubaneswar (~150m rounded)",
                 visibility: "public",
-                status: item.status,
-                official_ref: item.official_reference_number,
+                status: item.status || item.internal_status || "reported",
+                official_ref: item.official_reference_number ?? item.official_reference ?? null,
                 resolution_verified: false,
                 confirmations: item.confirmation_count ?? 1,
                 created_at: item.created_at || new Date().toISOString(),

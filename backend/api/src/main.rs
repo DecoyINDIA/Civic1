@@ -1,13 +1,6 @@
-mod auth;
-mod config;
-mod error;
-mod evidence;
-mod routes;
-mod state;
-
 use std::net::SocketAddr;
 
-use crate::{routes::build_router, state::AppState};
+use civic1_api::{routes::build_router, state::AppState};
 
 #[tokio::main]
 async fn main() {
@@ -26,8 +19,9 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::config::OTP_TTL_SECONDS;
     use chrono::{Duration, Utc};
+    use civic1_api::config::OTP_TTL_SECONDS;
+    use civic1_api::state::AppState;
     use serde_json::{json, Value};
     use std::{fs, path::PathBuf};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
