@@ -9,6 +9,8 @@
   --border: #d5dfe5;
   --danger: #b00020;
   --success: #1b6e3a;
+  --warn: #7a4a00;
+  --warn-bg: #fff3cd;
 }
 
 * {
@@ -63,6 +65,7 @@ td {
   padding: 10px;
   border-bottom: 1px solid #e2e8ee;
   font-size: 0.92rem;
+  vertical-align: top;
 }
 
 th {
@@ -89,9 +92,15 @@ th {
   color: var(--danger);
 }
 
+.badge.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   min-height: 48px;
 }
@@ -109,6 +118,33 @@ select {
 .btn.secondary {
   background: #eaeff2;
   color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn.success {
+  background: var(--success);
+  color: #ffffff;
+}
+
+.btn.danger {
+  background: var(--danger);
+  color: #ffffff;
+}
+
+.btn.warn {
+  background: #8a5300;
+  color: #ffffff;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-group {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .controls-row {
@@ -128,9 +164,62 @@ select {
   margin-bottom: 4px;
 }
 
-.field input {
+.field input,
+.field select,
+.field textarea {
   width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
+  background: #ffffff;
+  color: var(--text);
+}
+
+.split-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.subcard {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  background: #fafcfd;
+}
+
+.notice {
+  border-left: 4px solid var(--primary);
+  background: #eef6f8;
+  padding: 12px 14px;
+  border-radius: 6px;
+  margin: 12px 0;
+  color: var(--text);
+}
+
+.notice.denied {
+  border-left-color: var(--danger);
+  background: #fdecea;
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.metric-tile {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  background: #fafcfd;
+}
+
+.metric-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--primary-dark);
 }
