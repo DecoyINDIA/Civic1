@@ -18,7 +18,8 @@
       "submission_capability_level": "C",
       "verification_source": "https://grs.pdsodisha.gov.in/",
       "last_verified_at": "2026-11-28",
-      "operational_status": "pilot_candidate_pending_field_verification"
+      "operational_status": "pilot_candidate_pending_field_verification",
+      "verification_status": "UNVERIFIED_NEEDS_LIVE_CHECK"
     },
     {
       "id": "IN-OD-SBP-SMC",
@@ -33,7 +34,8 @@
       "submission_capability_level": "C",
       "verification_source": "https://sambalpurigrms.in/register-complaints",
       "last_verified_at": "2026-11-28",
-      "operational_status": "pilot_candidate_pending_field_verification"
+      "operational_status": "pilot_candidate_pending_field_verification",
+      "verification_status": "UNVERIFIED_NEEDS_LIVE_CHECK"
     },
     {
       "id": "IN-OD-CTC-CDA",
@@ -52,7 +54,8 @@
       "submission_capability_level": "C",
       "verification_source": "https://cda-grievance.com/",
       "last_verified_at": "2026-11-28",
-      "operational_status": "pilot_candidate_pending_field_verification"
+      "operational_status": "pilot_candidate_pending_field_verification",
+      "verification_status": "UNVERIFIED_NEEDS_LIVE_CHECK"
     },
     {
       "id": "IN-OD-WEST-TPWODL-GRF",
@@ -71,7 +74,8 @@
       "submission_capability_level": "D",
       "verification_source": "https://www.orierc.org/Grievance_Redressal_Forums_and_Ombudsman.aspx",
       "last_verified_at": "2026-11-28",
-      "operational_status": "pilot_candidate_pending_field_verification"
+      "operational_status": "pilot_candidate_pending_field_verification",
+      "verification_status": "UNVERIFIED_NEEDS_LIVE_CHECK"
     }
   ]
 }

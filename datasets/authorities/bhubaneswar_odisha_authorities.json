@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "pilot_geography": "Bhubaneswar, Odisha, India",
-  "last_audit_date": "2026-11-28",
+  "last_audit_date": "2026-11-29",
   "authorities": [
     {
       "id": "IN-OD-BBSR-BMC",
@@ -86,8 +86,11 @@
       },
       "verification_source": "https://www.bmc.gov.in/help-desk",
       "secondary_verification_source": "https://www.bmc.gov.in/departments/pr-communication",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://www.bmc.gov.in/",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-OD-BBSR-WATCO",
@@ -154,8 +157,11 @@
       },
       "verification_source": "https://watcoodisha.in/",
       "secondary_verification_source": "https://www.watcoodisha.co.in/",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://watcoodisha.in/",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-OD-CENT-TPCODL",
@@ -227,8 +233,11 @@
       },
       "verification_source": "https://www.orierc.org/Grievance_Redressal_Forums_and_Ombudsman.aspx",
       "secondary_verification_source": "https://portal.idco.in/MSME/PostAllotmentFile/10680/2_20210308163331913.pdf",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://portal.idco.in/MSME/PostAllotmentFile/10680/2_20210308163331913.pdf",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-NAT-NHAI",
@@ -295,8 +304,11 @@
       },
       "verification_source": "https://rajmargyatra.nhai.gov.in/complaint-login-page",
       "secondary_verification_source": "https://nhai.gov.in/nhai/sites/default/files/inline-files/NHAI_Complaint_Handling_Policy_English.pdf",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://rajmargyatra.nhai.gov.in/",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-OD-WORKS-PWD",
@@ -358,8 +370,11 @@
         "status_sync_api": false
       },
       "verification_source": "https://janasunani.odisha.gov.in/",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://janasunani.odisha.gov.in/",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-OD-BBSR-BDA",
@@ -424,8 +439,11 @@
       },
       "verification_source": "https://www.bda.gov.in/",
       "secondary_verification_source": "https://citizenservices.bhubaneswar.me/citizenservice/grievance",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://www.bda.gov.in/",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-OD-JANASUNANI",
@@ -495,8 +513,11 @@
       },
       "verification_source": "https://janasunani.odisha.gov.in/",
       "secondary_verification_source": "https://janasunani.odisha.gov.in/complaint-status",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://janasunani.odisha.gov.in/complaint-status",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-NAT-CPGRAMS",
@@ -559,8 +580,11 @@
       },
       "verification_source": "https://pgportal.gov.in/Home/LodgeGrievance",
       "secondary_verification_source": "https://pgportal.gov.in/Home/Faq",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://pgportal.gov.in/",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-NAT-RAILMADAD",
@@ -622,8 +646,11 @@
       },
       "verification_source": "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2154388",
       "secondary_verification_source": "https://www.india.gov.in/services/details/railmadad-a-grievance-redressal-mechanism",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://railmadad.indianrailways.gov.in/",
+      "verified_at": "2026-11-29"
     },
     {
       "id": "IN-NAT-NCH",
@@ -683,8 +710,11 @@
       },
       "verification_source": "https://consumerhelpline.gov.in/public/contact",
       "secondary_verification_source": "https://consumerhelpline.gov.in/public/about",
-      "last_verified_at": "2026-11-28",
-      "operational_status": "active"
+      "last_verified_at": "2026-11-29",
+      "operational_status": "active",
+      "verification_status": "VERIFIED",
+      "source_url": "https://consumerhelpline.gov.in/",
+      "verified_at": "2026-11-29"
     }
   ]
 }
