@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+
+FROM rust:1.83-bookworm AS builder
+WORKDIR /build
+
+COPY backend ./backend
+# Verify the civic1-workers library crate compiles cleanly.
+# Once WP-C4 adds a [[bin]] entrypoint to backend/workers/Cargo.toml,
+# update this step to `cargo build --release --package civic1-workers --bin civic1-outbox-worker`.
+RUN cargo check --manifest-path backend/Cargo.toml --package civic1-workers
+
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10002 --create-home civic1
+
+WORKDIR /app
+USER civic1
+
+ENV CIVIC1_ENV=staging
+
+# Fail closed until WP-C4 lands the outbox worker binary.
+CMD ["sh", "-c", "echo 'civic1-outbox-worker binary pending WP-C4' >&2; exit 1"]

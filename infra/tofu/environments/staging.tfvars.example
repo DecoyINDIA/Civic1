@@ -1,0 +1,10 @@
+# Non-secret staging variables for OpenTofu / Terraform.
+# Copy to staging.tfvars after Q3 cloud target is selected.
+
+environment                = "staging"
+pilot_geography            = "bhubaneswar_odisha"
+cloud_target               = "undecided"
+region                     = "ap-south-1"
+api_replicas               = 1
+s3_bucket_private_evidence = "civic1-staging-evidence-private"
+s3_bucket_public_redacted  = "civic1-staging-evidence-public"
