@@ -3,6 +3,22 @@ on: [push, pull_request]
 jobs:
   rust-ci:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: civic1
+          POSTGRES_PASSWORD: civic1_ci_password
+          POSTGRES_DB: civic1_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U civic1 -d civic1_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://civic1:civic1_ci_password@localhost:5432/civic1_test?sslmode=disable
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

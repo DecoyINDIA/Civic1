@@ -132,7 +132,9 @@ async fn openapi_routes_are_mounted_in_router() {
         "expected routes in packages/contracts/openapi.yaml"
     );
 
-    let state = AppState::try_new().expect("datasets must load for contract test");
+    let state = AppState::try_new_in_memory()
+        .await
+        .expect("datasets must load for contract test");
     let router = build_router(state);
 
     let mut missing = Vec::new();

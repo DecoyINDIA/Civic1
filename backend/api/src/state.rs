@@ -1,153 +1,34 @@
-use chrono::{DateTime, Utc};
-use civic1_domain::{CategoryDef, GrievanceStatus, JurisdictionZones, Visibility};
+use civic1_domain::{CategoryDef, JurisdictionZones};
 use civic1_integrations::AuthorityRecord;
-use serde::Serialize;
 use serde_json::{json, Value};
-use std::{
-    collections::{HashMap, HashSet},
-    path::PathBuf,
-    sync::{Arc, RwLock},
+use std::{collections::HashMap, path::PathBuf, sync::Arc};
+
+use crate::{
+    config::{default_zones, find_dataset_in, parse_capability},
+    repo::{AuthoritySeed, CategorySeed, InMemoryRepository, PostgresRepository, Repository},
 };
-use uuid::Uuid;
 
-use crate::config::{default_zones, find_dataset_in, parse_capability};
-
-#[derive(Clone)]
-pub struct AppState {
-    pub inner: Arc<RwLock<Store>>,
-}
-
-pub struct Store {
+pub struct ReferenceData {
     pub categories_raw: Value,
     pub categories: Vec<CategoryDef>,
+    pub category_seeds: Vec<CategorySeed>,
     pub authorities_raw: Value,
     pub authorities: HashMap<String, AuthorityRecord>,
+    pub authority_seeds: Vec<AuthoritySeed>,
     pub zones: JurisdictionZones,
-    pub users: HashMap<String, UserRecord>,
-    pub identifier_to_user: HashMap<String, String>,
-    pub otps: HashMap<String, OtpRecord>,
-    pub tokens: HashMap<String, TokenRecord>,
-    pub grievances: HashMap<String, GrievanceRecord>,
-    pub idempotency_create: HashMap<String, String>,
-    pub seen_submit_keys: HashSet<String>,
-    pub confirmations: HashSet<(String, String, String)>,
-    pub comments: Vec<CommentRecord>,
-    pub moderation_cases: Vec<ModerationCase>,
-    pub notifications: Vec<NotificationRecord>,
-    pub audit_logs: Vec<AuditEvent>,
-    pub evidence_records: Vec<EvidenceRecord>,
 }
 
-#[derive(Clone, Serialize)]
-pub struct UserRecord {
-    pub id: String,
-    pub display_name: String,
-    pub preferred_language: String,
-    pub role: String,
-    pub status: String,
-    pub created_at: String,
-}
-
-#[derive(Clone)]
-pub struct OtpRecord {
-    pub code: String,
-    pub attempts: u32,
-    pub issued_at: DateTime<Utc>,
-}
-
-#[derive(Clone, Serialize)]
-pub struct EvidenceRecord {
-    pub id: String,
-    pub grievance_id: String,
-    pub uploader_user_id: String,
-    pub filename: String,
-    pub mime_type: String,
-    pub size_bytes: usize,
-    pub created_at: String,
-}
-
-#[derive(Clone)]
-pub struct TokenRecord {
-    pub user_id: String,
-    pub role: String,
-}
-
-#[derive(Clone, Serialize)]
-pub struct GrievanceRecord {
-    pub id: String,
-    pub civic1_code: String,
-    pub reporter_user_id: String,
-    pub category_id: String,
-    pub subcategory_id: String,
-    pub title: String,
-    pub original_description: String,
-    pub public_redacted_description: String,
-    pub visibility: Visibility,
-    pub internal_status: GrievanceStatus,
-    pub official_status: Option<String>,
-    pub official_reference: Option<String>,
-    pub assigned_authority_id: String,
-    pub latitude: f64,
-    pub longitude: f64,
-    pub public_latitude: Option<f64>,
-    pub public_longitude: Option<f64>,
-    pub emergency_detected: bool,
-    pub created_at: String,
-}
-
-#[derive(Clone, Serialize)]
-pub struct CommentRecord {
-    pub id: String,
-    pub grievance_id: String,
-    pub author_user_id: String,
-    pub body: String,
-    pub moderation_status: String,
-    pub created_at: String,
-}
-
-#[derive(Clone, Serialize)]
-pub struct ModerationCase {
-    pub id: String,
-    pub target_type: String,
-    pub target_id: String,
-    pub reason_code: String,
-    pub status: String,
-    pub created_at: String,
-}
-
-#[derive(Clone, Serialize)]
-pub struct NotificationRecord {
-    pub id: String,
-    pub user_id: String,
-    pub event_type: String,
-    pub lockscreen_safe_title: String,
-    pub detail_body: String,
-    pub read_flag: bool,
-    pub created_at: String,
-}
-
-#[derive(Clone, Serialize)]
-pub struct AuditEvent {
-    pub id: String,
-    pub actor_user_id: Option<String>,
-    pub actor_role: String,
-    pub action: String,
-    pub resource_type: String,
-    pub resource_id: String,
-    pub occurred_at: String,
-}
-
-impl AppState {
-    pub fn try_new() -> Result<Self, String> {
+impl ReferenceData {
+    pub fn load_default() -> Result<Self, String> {
         let roots = [
             PathBuf::from("."),
             PathBuf::from(".."),
             PathBuf::from("../.."),
         ];
-        Self::try_new_in(&roots)
+        Self::load_in(&roots)
     }
 
-    pub fn try_new_in(roots: &[PathBuf]) -> Result<Self, String> {
+    pub fn load_in(roots: &[PathBuf]) -> Result<Self, String> {
         let categories_raw: Value =
             find_dataset_in(roots, "datasets/categories/grievance_categories.json")
                 .and_then(|s| serde_json::from_str(&s).ok())
@@ -156,6 +37,38 @@ impl AppState {
             .get("categories")
             .and_then(|v| serde_json::from_value(v.clone()).ok())
             .unwrap_or_default();
+
+        let mut category_seeds = Vec::new();
+        if let Some(cat_arr) = categories_raw.get("categories").and_then(|v| v.as_array()) {
+            for item in cat_arr {
+                if let Some(id) = item.get("id").and_then(|v| v.as_str()) {
+                    let default_visibility = item
+                        .get("default_visibility")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("private")
+                        .to_string();
+                    let emergency_flag = item
+                        .get("emergency_flag")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false);
+                    let pilot_supported = item
+                        .get("pilot_supported")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(true);
+                    let name_json = item
+                        .get("name")
+                        .cloned()
+                        .unwrap_or_else(|| json!({ "en": id }));
+                    category_seeds.push(CategorySeed {
+                        id: id.to_string(),
+                        name_json,
+                        default_visibility,
+                        emergency_flag,
+                        pilot_supported,
+                    });
+                }
+            }
+        }
 
         let authorities_text = find_dataset_in(
             roots,
@@ -169,6 +82,7 @@ impl AppState {
             .map_err(|err| format!("Failed to parse authorities dataset: {err}"))?;
 
         let mut authorities = HashMap::new();
+        let mut authority_seeds = Vec::new();
         let arr = authorities_raw
             .get("authorities")
             .and_then(|v| v.as_array())
@@ -190,16 +104,40 @@ impl AppState {
                     .get("official_grievance_portal")
                     .and_then(|v| v.as_str())
                     .map(|s| s.to_string());
-                authorities.insert(
-                    id.to_string(),
-                    AuthorityRecord {
-                        id: id.to_string(),
-                        official_name: name.to_string(),
-                        submission_capability_level: parse_capability(level),
-                        verified_email: email,
-                        official_grievance_portal: portal,
-                    },
-                );
+                let record = AuthorityRecord {
+                    id: id.to_string(),
+                    official_name: name.to_string(),
+                    submission_capability_level: parse_capability(level),
+                    verified_email: email,
+                    official_grievance_portal: portal,
+                };
+                authorities.insert(id.to_string(), record.clone());
+                authority_seeds.push(AuthoritySeed {
+                    record,
+                    government_level: item
+                        .get("government_level")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("unknown")
+                        .to_string(),
+                    state: item
+                        .get("state")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("Odisha")
+                        .to_string(),
+                    district: item
+                        .get("district")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_string),
+                    municipality: item
+                        .get("municipality")
+                        .and_then(|v| v.as_str())
+                        .map(str::to_string),
+                    verification_source: item
+                        .get("verification_source")
+                        .and_then(|v| v.as_str())
+                        .unwrap_or("civic1_pilot_dataset")
+                        .to_string(),
+                });
             }
         }
         if authorities.is_empty() {
@@ -212,45 +150,79 @@ impl AppState {
                 .unwrap_or_else(default_zones);
 
         Ok(Self {
-            inner: Arc::new(RwLock::new(Store {
-                categories_raw,
-                categories,
-                authorities_raw,
-                authorities,
-                zones,
-                users: HashMap::new(),
-                identifier_to_user: HashMap::new(),
-                otps: HashMap::new(),
-                tokens: HashMap::new(),
-                grievances: HashMap::new(),
-                idempotency_create: HashMap::new(),
-                seen_submit_keys: HashSet::new(),
-                confirmations: HashSet::new(),
-                comments: Vec::new(),
-                moderation_cases: Vec::new(),
-                notifications: Vec::new(),
-                audit_logs: Vec::new(),
-                evidence_records: Vec::new(),
-            })),
+            categories_raw,
+            categories,
+            category_seeds,
+            authorities_raw,
+            authorities,
+            authority_seeds,
+            zones,
         })
     }
 }
 
-pub fn record_audit(
-    store: &mut Store,
-    actor_id: Option<&str>,
-    role: &str,
-    action: &str,
-    resource_type: &str,
-    resource_id: &str,
-) {
-    store.audit_logs.push(AuditEvent {
-        id: Uuid::new_v4().to_string(),
-        actor_user_id: actor_id.map(|s| s.to_string()),
-        actor_role: role.to_string(),
-        action: action.to_string(),
-        resource_type: resource_type.to_string(),
-        resource_id: resource_id.to_string(),
-        occurred_at: Utc::now().to_rfc3339(),
-    });
+#[derive(Clone)]
+pub struct AppState {
+    pub repo: Arc<dyn Repository>,
+    pub refs: Arc<ReferenceData>,
+}
+
+impl AppState {
+    /// Production startup: requires `DATABASE_URL` and initializes `PostgresRepository`,
+    /// runs SQL migrations, verifies schema parity, and seeds reference datasets.
+    pub async fn from_env() -> Result<Self, String> {
+        let database_url = std::env::var("DATABASE_URL")
+            .ok()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                "DATABASE_URL must be set to start civic1-api (in-memory store is disabled in production)"
+                    .to_string()
+            })?;
+
+        let refs = Arc::new(ReferenceData::load_default()?);
+        let pg = PostgresRepository::connect(&database_url)
+            .await
+            .map_err(|e| format!("Failed to connect to Postgres: {e}"))?;
+        pg.run_migrations()
+            .await
+            .map_err(|e| format!("Failed to run migrations: {e}"))?;
+        pg.verify_schema_parity()
+            .await
+            .map_err(|e| format!("Schema parity check failed: {e}"))?;
+        pg.seed_reference_data(&refs.category_seeds, &refs.authority_seeds)
+            .await
+            .map_err(|e| format!("Failed to seed reference data: {e}"))?;
+
+        Ok(Self {
+            repo: Arc::new(pg),
+            refs,
+        })
+    }
+
+    pub async fn try_new_with_repo(
+        repo: Arc<dyn Repository>,
+        roots: &[PathBuf],
+    ) -> Result<Self, String> {
+        let refs = Arc::new(ReferenceData::load_in(roots)?);
+        repo.seed_reference_data(&refs.category_seeds, &refs.authority_seeds)
+            .await
+            .map_err(|e| format!("Failed to seed reference data: {e}"))?;
+        Ok(Self { repo, refs })
+    }
+
+    /// Explicit test helper using `InMemoryRepository`.
+    pub async fn try_new_in_memory() -> Result<Self, String> {
+        let roots = [
+            PathBuf::from("."),
+            PathBuf::from(".."),
+            PathBuf::from("../.."),
+        ];
+        Self::try_new_in_memory_in(&roots).await
+    }
+
+    pub async fn try_new_in_memory_in(roots: &[PathBuf]) -> Result<Self, String> {
+        let repo: Arc<dyn Repository> = Arc::new(InMemoryRepository::new());
+        Self::try_new_with_repo(repo, roots).await
+    }
 }

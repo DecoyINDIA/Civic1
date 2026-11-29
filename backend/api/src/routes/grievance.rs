@@ -3,21 +3,37 @@ use axum::{
     http::{HeaderMap, StatusCode},
     Json,
 };
-use chrono::Utc;
 use civic1_domain::{
     approx_public_coord, classify_grievance, resolve_jurisdiction, validate_transition,
     GrievanceStatus, Visibility,
 };
-use civic1_integrations::{prepare_and_submit, AdapterError};
+use civic1_integrations::{prepare_and_submit, AdapterError, CapabilityLevel};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::HashSet;
 use uuid::Uuid;
 
 use crate::{
     auth::{extract_auth, is_admin_role},
-    error::{api_error, ApiResult},
-    state::{record_audit, AppState, GrievanceRecord, NotificationRecord},
+    error::{api_error, repo_err_to_api, ApiResult},
+    repo::NewGrievance,
+    state::AppState,
 };
+
+fn parse_grievance_uuid(id: &str) -> ApiResult<Uuid> {
+    Uuid::parse_str(id)
+        .map_err(|_| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))
+}
+
+fn capability_str(level: CapabilityLevel) -> &'static str {
+    match level {
+        CapabilityLevel::A => "A",
+        CapabilityLevel::B => "B",
+        CapabilityLevel::C => "C",
+        CapabilityLevel::D => "D",
+        CapabilityLevel::E => "E",
+    }
+}
 
 #[derive(Deserialize)]
 pub struct CreateGrievanceBody {
@@ -36,21 +52,27 @@ pub async fn create_grievance(
     headers: HeaderMap,
     Json(body): Json<CreateGrievanceBody>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, role) = extract_auth(&headers, &store)?;
+    let (uid, role) = extract_auth(&headers, &state).await?;
 
-    if let Some(idem) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
-        if let Some(existing_id) = store.idempotency_create.get(idem) {
-            if let Some(existing) = store.grievances.get(existing_id) {
-                return Ok((
-                    StatusCode::CREATED,
-                    Json(serde_json::to_value(existing).unwrap()),
-                ));
-            }
+    let idem_key = headers
+        .get("idempotency-key")
+        .and_then(|v| v.to_str().ok())
+        .map(str::to_string);
+    if let Some(ref idem) = idem_key {
+        if let Some(existing) = state
+            .repo
+            .get_grievance_by_idempotency_key(idem)
+            .await
+            .map_err(repo_err_to_api)?
+        {
+            return Ok((
+                StatusCode::CREATED,
+                Json(serde_json::to_value(existing).unwrap()),
+            ));
         }
     }
 
-    let cls = classify_grievance(&body.description, &store.categories);
+    let cls = classify_grievance(&body.description, &state.refs.categories);
     let jur = resolve_jurisdiction(
         body.latitude,
         body.longitude,
@@ -58,7 +80,7 @@ pub async fn create_grievance(
         &cls.subcategory_id,
         &body.description,
         &body.address_hint,
-        &store.zones,
+        &state.refs.zones,
     );
 
     let visibility = match body.visibility.as_deref() {
@@ -68,8 +90,9 @@ pub async fn create_grievance(
         _ => Visibility::Private,
     };
 
-    let id = Uuid::new_v4().to_string();
-    let civic1_code = format!("CIV1-{}", id[..8].to_uppercase());
+    let id = Uuid::new_v4();
+    let id_str = id.to_string();
+    let civic1_code = format!("CIV1-{}", id_str[..8].to_uppercase());
     let (pub_lat, pub_lon) = if visibility == Visibility::Public {
         (
             Some(approx_public_coord(body.latitude)),
@@ -79,42 +102,42 @@ pub async fn create_grievance(
         (None, None)
     };
 
-    let rec = GrievanceRecord {
-        id: id.clone(),
-        civic1_code,
-        reporter_user_id: uid.clone(),
-        category_id: cls.category_id,
-        subcategory_id: cls.subcategory_id,
-        title: body.title,
-        original_description: body.description,
-        public_redacted_description: cls.public_redacted_preview,
-        visibility,
-        internal_status: GrievanceStatus::AwaitingCitizenConfirmation,
-        official_status: None,
-        official_reference: None,
-        assigned_authority_id: jur.primary_authority_id,
-        latitude: body.latitude,
-        longitude: body.longitude,
-        public_latitude: pub_lat,
-        public_longitude: pub_lon,
-        emergency_detected: cls.emergency.is_emergency,
-        created_at: Utc::now().to_rfc3339(),
-    };
+    let rec = state
+        .repo
+        .create_grievance(NewGrievance {
+            id,
+            civic1_code,
+            reporter_user_id: uid,
+            category_id: cls.category_id,
+            subcategory_id: cls.subcategory_id,
+            title: body.title,
+            original_description: body.description,
+            public_redacted_description: cls.public_redacted_preview,
+            visibility,
+            internal_status: GrievanceStatus::AwaitingCitizenConfirmation,
+            assigned_authority_id: jur.primary_authority_id,
+            latitude: body.latitude,
+            longitude: body.longitude,
+            public_latitude: pub_lat,
+            public_longitude: pub_lon,
+            emergency_detected: cls.emergency.is_emergency,
+            idempotency_key: idem_key,
+        })
+        .await
+        .map_err(repo_err_to_api)?;
 
-    if let Some(idem) = headers.get("idempotency-key").and_then(|v| v.to_str().ok()) {
-        store
-            .idempotency_create
-            .insert(idem.to_string(), id.clone());
-    }
-    store.grievances.insert(id.clone(), rec.clone());
-    record_audit(
-        &mut store,
-        Some(&uid),
-        &role,
-        "grievance_created",
-        "grievance",
-        &id,
-    );
+    state
+        .repo
+        .record_audit(
+            Some(uid),
+            &role,
+            "grievance_created",
+            "grievance",
+            &id_str,
+            json!({}),
+        )
+        .await
+        .map_err(repo_err_to_api)?;
 
     Ok((
         StatusCode::CREATED,
@@ -126,13 +149,12 @@ pub async fn list_my_grievances(
     State(state): State<AppState>,
     headers: HeaderMap,
 ) -> ApiResult<Json<Value>> {
-    let store = state.inner.read().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let list: Vec<&GrievanceRecord> = store
-        .grievances
-        .values()
-        .filter(|g| g.reporter_user_id == uid)
-        .collect();
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let list = state
+        .repo
+        .list_grievances_by_reporter(uid)
+        .await
+        .map_err(repo_err_to_api)?;
     Ok(Json(json!({ "grievances": list })))
 }
 
@@ -141,13 +163,18 @@ pub async fn get_grievance(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    let store = state.inner.read().expect("lock poisoned");
-    let (uid, role) = extract_auth(&headers, &store)?;
-    let g = store
-        .grievances
-        .get(&id)
+    let (uid, role) = extract_auth(&headers, &state).await?;
+    let gid = parse_grievance_uuid(&id)?;
+    let g = state
+        .repo
+        .get_grievance(gid)
+        .await
+        .map_err(repo_err_to_api)?
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
-    if g.visibility == Visibility::Private && g.reporter_user_id != uid && !is_admin_role(&role) {
+    if g.visibility == Visibility::Private
+        && g.reporter_user_id != uid.to_string()
+        && !is_admin_role(&role)
+    {
         return Err(api_error(
             StatusCode::FORBIDDEN,
             "forbidden",
@@ -169,14 +196,15 @@ pub async fn confirm_submit(
     Path(id): Path<String>,
     body: Option<Json<ConfirmSubmitBody>>,
 ) -> ApiResult<Json<Value>> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, role) = extract_auth(&headers, &store)?;
-    let g = store
-        .grievances
-        .get(&id)
-        .cloned()
+    let (uid, role) = extract_auth(&headers, &state).await?;
+    let gid = parse_grievance_uuid(&id)?;
+    let g = state
+        .repo
+        .get_grievance(gid)
+        .await
+        .map_err(repo_err_to_api)?
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
-    if g.reporter_user_id != uid {
+    if g.reporter_user_id != uid.to_string() {
         return Err(api_error(
             StatusCode::FORBIDDEN,
             "forbidden",
@@ -194,7 +222,8 @@ pub async fn confirm_submit(
         .or_else(|| body.and_then(|b| b.0.idempotency_key))
         .unwrap_or_else(|| format!("auto-{id}"));
 
-    let auth = store
+    let auth = state
+        .refs
         .authorities
         .get(&g.assigned_authority_id)
         .cloned()
@@ -206,7 +235,7 @@ pub async fn confirm_submit(
             )
         })?;
 
-    let mut seen = store.seen_submit_keys.clone();
+    let mut seen = HashSet::new();
     let res = prepare_and_submit(&auth, &idem, true, &mut seen).map_err(|e| match e {
         AdapterError::CitizenConfirmationRequired => api_error(
             StatusCode::FORBIDDEN,
@@ -219,24 +248,41 @@ pub async fn confirm_submit(
             &format!("Duplicate submission for {k}"),
         ),
     })?;
-    store.seen_submit_keys = seen;
 
     let new_status = if res.submission_status == "delivered_unacknowledged" {
         GrievanceStatus::DeliveredButUnacknowledged
     } else {
         GrievanceStatus::SubmissionAttempted
     };
-    if let Some(rec) = store.grievances.get_mut(&id) {
-        rec.internal_status = new_status;
-    }
-    record_audit(
-        &mut store,
-        Some(&uid),
-        &role,
-        "grievance_confirmed_submit",
-        "grievance",
-        &id,
-    );
+
+    state
+        .repo
+        .record_submission_and_transition(
+            gid,
+            &g.assigned_authority_id,
+            &res.adapter_name,
+            capability_str(res.capability_level),
+            &idem,
+            &res.submission_status,
+            new_status,
+            uid,
+        )
+        .await
+        .map_err(repo_err_to_api)?;
+
+    state
+        .repo
+        .record_audit(
+            Some(uid),
+            &role,
+            "grievance_confirmed_submit",
+            "grievance",
+            &id,
+            json!({}),
+        )
+        .await
+        .map_err(repo_err_to_api)?;
+
     Ok(Json(serde_json::to_value(res).unwrap()))
 }
 
@@ -251,14 +297,15 @@ pub async fn record_official_ref(
     Path(id): Path<String>,
     Json(body): Json<OfficialRefBody>,
 ) -> ApiResult<Json<Value>> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let g = store
-        .grievances
-        .get(&id)
-        .cloned()
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let gid = parse_grievance_uuid(&id)?;
+    let g = state
+        .repo
+        .get_grievance(gid)
+        .await
+        .map_err(repo_err_to_api)?
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
-    if g.reporter_user_id != uid {
+    if g.reporter_user_id != uid.to_string() {
         return Err(api_error(
             StatusCode::FORBIDDEN,
             "forbidden",
@@ -279,20 +326,22 @@ pub async fn record_official_ref(
         )
     })?;
 
-    if let Some(rec) = store.grievances.get_mut(&id) {
-        rec.internal_status = GrievanceStatus::OfficiallyAcknowledged;
-        rec.official_status = Some("officially_acknowledged".to_string());
-        rec.official_reference = Some(trimmed.clone());
-    }
-    store.notifications.push(NotificationRecord {
-        id: Uuid::new_v4().to_string(),
-        user_id: uid,
-        event_type: "official_acknowledgement".to_string(),
-        lockscreen_safe_title: "Civic1 Grievance Update".to_string(),
-        detail_body: format!("Official reference {trimmed} linked."),
-        read_flag: false,
-        created_at: Utc::now().to_rfc3339(),
-    });
+    state
+        .repo
+        .record_official_reference(gid, &g.assigned_authority_id, &trimmed, uid)
+        .await
+        .map_err(repo_err_to_api)?;
+
+    state
+        .repo
+        .add_notification(
+            uid,
+            "official_acknowledgement",
+            "Civic1 Grievance Update",
+            &format!("Official reference {trimmed} linked."),
+        )
+        .await
+        .map_err(repo_err_to_api)?;
 
     Ok(Json(json!({
         "grievance_id": id,
@@ -317,14 +366,15 @@ pub async fn escalate_handler(
     Path(id): Path<String>,
     body: Option<Json<EscalateBody>>,
 ) -> ApiResult<Json<Value>> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let g = store
-        .grievances
-        .get(&id)
-        .cloned()
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let gid = parse_grievance_uuid(&id)?;
+    let g = state
+        .repo
+        .get_grievance(gid)
+        .await
+        .map_err(repo_err_to_api)?
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
-    if g.reporter_user_id != uid {
+    if g.reporter_user_id != uid.to_string() {
         return Err(api_error(
             StatusCode::FORBIDDEN,
             "forbidden",
@@ -344,10 +394,24 @@ pub async fn escalate_handler(
         )
     })?;
 
-    if let Some(rec) = store.grievances.get_mut(&id) {
-        rec.internal_status = GrievanceStatus::EscalationRequested;
-    }
     let reason = body.map(|b| b.0.reason).unwrap_or_else(default_reason);
+    state
+        .repo
+        .create_escalation_request(gid, Some(&g.assigned_authority_id), &reason, uid)
+        .await
+        .map_err(repo_err_to_api)?;
+    state
+        .repo
+        .update_grievance_status(
+            gid,
+            GrievanceStatus::EscalationRequested,
+            Some(uid),
+            "citizen_escalation",
+            json!({ "reason": reason }),
+        )
+        .await
+        .map_err(repo_err_to_api)?;
+
     Ok(Json(json!({
         "grievance_id": id,
         "internal_status": "escalation_requested",
@@ -366,14 +430,15 @@ pub async fn verify_resolution_handler(
     Path(id): Path<String>,
     Json(body): Json<VerifyResolutionBody>,
 ) -> ApiResult<Json<Value>> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let g = store
-        .grievances
-        .get(&id)
-        .cloned()
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let gid = parse_grievance_uuid(&id)?;
+    let g = state
+        .repo
+        .get_grievance(gid)
+        .await
+        .map_err(repo_err_to_api)?
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
-    if g.reporter_user_id != uid {
+    if g.reporter_user_id != uid.to_string() {
         return Err(api_error(
             StatusCode::FORBIDDEN,
             "forbidden",
@@ -392,9 +457,19 @@ pub async fn verify_resolution_handler(
             &e.to_string(),
         )
     })?;
-    if let Some(rec) = store.grievances.get_mut(&id) {
-        rec.internal_status = target;
-    }
+
+    state
+        .repo
+        .update_grievance_status(
+            gid,
+            target,
+            Some(uid),
+            "citizen_verification",
+            json!({ "confirmed_resolved": body.confirmed_resolved }),
+        )
+        .await
+        .map_err(repo_err_to_api)?;
+
     Ok(Json(json!({
         "grievance_id": id,
         "internal_status": target

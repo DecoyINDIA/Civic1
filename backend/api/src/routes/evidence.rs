@@ -3,16 +3,17 @@ use axum::{
     http::{HeaderMap, StatusCode},
     Json,
 };
-use chrono::Utc;
 use serde::Deserialize;
 use serde_json::Value;
+use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::{
     auth::extract_auth,
-    error::{api_error, ApiResult},
+    error::{api_error, repo_err_to_api, ApiResult},
     evidence::{decode_base64, valid_magic_bytes},
-    state::{AppState, EvidenceRecord},
+    repo::NewEvidence,
+    state::AppState,
 };
 
 #[derive(Deserialize)]
@@ -22,19 +23,34 @@ pub struct UploadEvidenceBody {
     content_base64: String,
 }
 
+fn media_type_for_mime(mime_type: &str) -> &'static str {
+    if mime_type.starts_with("image/") {
+        "image"
+    } else if mime_type.starts_with("audio/") {
+        "audio"
+    } else if mime_type.starts_with("video/") {
+        "video"
+    } else {
+        "document"
+    }
+}
+
 pub async fn upload_evidence(
     State(state): State<AppState>,
     headers: HeaderMap,
     Path(id): Path<String>,
     Json(body): Json<UploadEvidenceBody>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
-    let mut store = state.inner.write().expect("lock poisoned");
-    let (uid, _) = extract_auth(&headers, &store)?;
-    let g = store
-        .grievances
-        .get(&id)
+    let (uid, _) = extract_auth(&headers, &state).await?;
+    let gid = Uuid::parse_str(&id)
+        .map_err(|_| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
+    let g = state
+        .repo
+        .get_grievance(gid)
+        .await
+        .map_err(repo_err_to_api)?
         .ok_or_else(|| api_error(StatusCode::NOT_FOUND, "not_found", "Grievance not found"))?;
-    if g.reporter_user_id != uid {
+    if g.reporter_user_id != uid.to_string() {
         return Err(api_error(
             StatusCode::FORBIDDEN,
             "forbidden",
@@ -71,17 +87,27 @@ pub async fn upload_evidence(
         ));
     }
 
-    let eid = Uuid::new_v4().to_string();
-    let rec = EvidenceRecord {
-        id: eid.clone(),
-        grievance_id: id,
-        uploader_user_id: uid,
-        filename: body.filename,
-        mime_type: body.mime_type,
-        size_bytes: raw.len(),
-        created_at: Utc::now().to_rfc3339(),
-    };
-    store.evidence_records.push(rec.clone());
+    let mut hasher = Sha256::new();
+    hasher.update(&raw);
+    let sha256_hash = hex::encode(hasher.finalize());
+
+    let eid = Uuid::new_v4();
+    let rec = state
+        .repo
+        .add_evidence(NewEvidence {
+            id: eid,
+            grievance_id: gid,
+            uploader_user_id: uid,
+            media_type: media_type_for_mime(&body.mime_type).to_string(),
+            filename: body.filename,
+            mime_type: body.mime_type.clone(),
+            size_bytes: raw.len(),
+            sha256_hash,
+            private_object_key: format!("evidence/{gid}/{eid}"),
+        })
+        .await
+        .map_err(repo_err_to_api)?;
+
     Ok((
         StatusCode::CREATED,
         Json(serde_json::to_value(rec).unwrap()),
