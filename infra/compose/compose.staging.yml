@@ -7,8 +7,10 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-civic1}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD via secret manager or .env}
     volumes:
+      # Schema migrations are applied by civic1-api at startup (sqlx migrate);
+      # do not also mount them into docker-entrypoint-initdb.d or the API's
+      # migrator will collide with the already-created tables.
       - pgdata:/var/lib/postgresql/data
-      - ../../backend/migrations:/docker-entrypoint-initdb.d:ro
     networks:
       - civic1-internal
     healthcheck:
@@ -18,42 +20,42 @@ services:
       retries: 5
       start_period: 15s
 
-  minio:
-    image: minio/minio:latest
+  # S3-compatible evidence store. The MinIO community images (minio/minio, minio/mc)
+  # are no longer published on Docker Hub, so staging uses RustFS (S3 API compatible).
+  # Production should use a managed S3-compatible service instead (see infra/tofu).
+  objectstore:
+    image: rustfs/rustfs:latest
     restart: unless-stopped
-    command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID via secret manager or .env}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY via secret manager or .env}
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID via secret manager or .env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY via secret manager or .env}
     volumes:
-      - miniodata:/data
+      - objectdata:/data
     networks:
       - civic1-internal
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/minio/health/live"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 15s
 
-  minio-init:
-    image: minio/mc:latest
+  objectstore-init:
+    image: amazon/aws-cli:latest
     depends_on:
-      minio:
-        condition: service_healthy
+      - objectstore
     environment:
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID via secret manager or .env}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY via secret manager or .env}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID via secret manager or .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY via secret manager or .env}
+      AWS_DEFAULT_REGION: ${S3_REGION:-us-east-1}
       S3_BUCKET_PRIVATE_EVIDENCE: ${S3_BUCKET_PRIVATE_EVIDENCE:-civic1-staging-evidence-private}
       S3_BUCKET_PUBLIC_REDACTED: ${S3_BUCKET_PUBLIC_REDACTED:-civic1-staging-evidence-public}
     entrypoint:
       - /bin/sh
       - -c
       - |
-        mc alias set staging http://minio:9000 "$${S3_ACCESS_KEY_ID}" "$${S3_SECRET_ACCESS_KEY}"
-        mc mb --ignore-existing "staging/$${S3_BUCKET_PRIVATE_EVIDENCE}"
-        mc mb --ignore-existing "staging/$${S3_BUCKET_PUBLIC_REDACTED}"
-        mc anonymous set none "staging/$${S3_BUCKET_PRIVATE_EVIDENCE}"
+        for i in $$(seq 1 30); do
+          aws --endpoint-url http://objectstore:9000 s3api list-buckets >/dev/null 2>&1 && break
+          sleep 2
+        done
+        for b in "$${S3_BUCKET_PRIVATE_EVIDENCE}" "$${S3_BUCKET_PUBLIC_REDACTED}"; do
+          aws --endpoint-url http://objectstore:9000 s3api head-bucket --bucket "$$b" 2>/dev/null \
+            || aws --endpoint-url http://objectstore:9000 s3api create-bucket --bucket "$$b"
+        done
     networks:
       - civic1-internal
     restart: "no"
@@ -81,8 +83,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      minio:
-        condition: service_healthy
+      objectstore-init:
+        condition: service_completed_successfully
       clamav:
         condition: service_healthy
     ports:
@@ -92,15 +94,29 @@ services:
       APP_BIND_ADDR: 0.0.0.0:8080
       PILOT_GEOGRAPHY: ${PILOT_GEOGRAPHY:-bhubaneswar_odisha}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL via secret manager or .env}
-      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://objectstore:9000}
       S3_BUCKET_PRIVATE_EVIDENCE: ${S3_BUCKET_PRIVATE_EVIDENCE:-civic1-staging-evidence-private}
       S3_BUCKET_PUBLIC_REDACTED: ${S3_BUCKET_PUBLIC_REDACTED:-civic1-staging-evidence-public}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID via secret manager or .env}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY via secret manager or .env}
       CLAMAV_HOST: ${CLAMAV_HOST:-clamav}
       CLAMAV_PORT: ${CLAMAV_PORT:-3310}
-      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:?Set JWT_SIGNING_KEY via secret manager or .env}
-      OTP_PROVIDER_API_KEY: ${OTP_PROVIDER_API_KEY:-}
+      # Format kid:secret[,kid2:secret2]; each secret >= 32 bytes. First kid signs.
+      JWT_KEYS: ${JWT_KEYS:?Set JWT_KEYS (kid:secret, secret >= 32 bytes) via secret manager or .env}
+      # OTP delivery: at least one channel must be configured or the API refuses to start.
+      # Email OTP over SMTP:
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_TLS: ${SMTP_TLS:-true}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:-}
+      # DLT SMS (phone OTP) - live transport not yet wired; phone OTP returns 503 until it is.
+      CIVIC1_SMS_DLT_SENDER_ID: ${CIVIC1_SMS_DLT_SENDER_ID:-}
+      CIVIC1_SMS_API_KEY: ${CIVIC1_SMS_API_KEY:-}
+      CIVIC1_SMS_DLT_ENTITY_ID: ${CIVIC1_SMS_DLT_ENTITY_ID:-}
+      CIVIC1_SMS_ENDPOINT_URL: ${CIVIC1_SMS_ENDPOINT_URL:-}
+      S3_REGION: ${S3_REGION:-us-east-1}
       AI_PROVIDER: ${AI_PROVIDER:-deterministic_only}
       AI_MAX_COST_USD_DAILY: ${AI_MAX_COST_USD_DAILY:-25.00}
     networks:
@@ -117,28 +133,89 @@ services:
       context: ../..
       dockerfile: infra/docker/Dockerfile.worker
     image: ${WORKER_IMAGE:-civic1-outbox-worker:staging}
-    profiles:
-      - workers
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
-      minio:
+      api:
         condition: service_healthy
     environment:
       CIVIC1_ENV: ${CIVIC1_ENV:-staging}
       PILOT_GEOGRAPHY: ${PILOT_GEOGRAPHY:-bhubaneswar_odisha}
       DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL via secret manager or .env}
-      S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://objectstore:9000}
       S3_BUCKET_PRIVATE_EVIDENCE: ${S3_BUCKET_PRIVATE_EVIDENCE:-civic1-staging-evidence-private}
       S3_BUCKET_PUBLIC_REDACTED: ${S3_BUCKET_PUBLIC_REDACTED:-civic1-staging-evidence-public}
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?Set S3_ACCESS_KEY_ID via secret manager or .env}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?Set S3_SECRET_ACCESS_KEY via secret manager or .env}
-      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST (Level B official email relay) via secret manager or .env}
       SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_TLS: ${SMTP_TLS:-true}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM_ADDRESS: ${SMTP_FROM_ADDRESS:?Set SMTP_FROM_ADDRESS via secret manager or .env}
+      OUTBOX_POLL_INTERVAL_SECS: ${OUTBOX_POLL_INTERVAL_SECS:-15}
       FCM_SERVICE_ACCOUNT_JSON: ${FCM_SERVICE_ACCOUNT_JSON:-}
+    networks:
+      - civic1-internal
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.web
+      args:
+        CIVIC1_API_INTERNAL_URL: http://api:8080
+    image: ${WEB_IMAGE:-civic1-web:staging}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_BIND_PORT:-3000}:3000"
+    networks:
+      - civic1-internal
+
+  admin:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.admin
+      args:
+        CIVIC1_API_INTERNAL_URL: http://api:8080
+    image: ${ADMIN_IMAGE:-civic1-admin:staging}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${ADMIN_BIND_PORT:-3001}:3001"
+    networks:
+      - civic1-internal
+
+  # TLS edge (needs public DNS for the domains in infra/hosting/Caddyfile).
+  # Enable with: docker compose --profile edge up -d
+  caddy:
+    image: caddy:2-alpine
+    profiles:
+      - edge
+    restart: unless-stopped
+    depends_on:
+      - api
+      - web
+      - admin
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL for Let's Encrypt registration}
+      CIVIC1_WEB_DOMAIN: ${CIVIC1_WEB_DOMAIN:-civic1.in}
+      CIVIC1_WWW_DOMAIN: ${CIVIC1_WWW_DOMAIN:-www.civic1.in}
+      CIVIC1_ADMIN_DOMAIN: ${CIVIC1_ADMIN_DOMAIN:-admin.civic1.in}
+      CIVIC1_API_DOMAIN: ${CIVIC1_API_DOMAIN:-api.civic1.in}
+    volumes:
+      - ../hosting/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+      - caddyconfig:/config
     networks:
       - civic1-internal
 
@@ -148,5 +225,7 @@ networks:
 
 volumes:
   pgdata:
-  miniodata:
+  objectdata:
   clamavdb:
+  caddydata:
+  caddyconfig:

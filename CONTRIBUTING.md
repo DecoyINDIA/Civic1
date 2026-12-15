@@ -6,5 +6,5 @@
 4. Run all automated test suites before committing:
    - `python3 -m unittest discover -s tests -p "test_*.py" -v`
    - `cargo test --workspace` (when Rust toolchain is available)
-   - `./gradlew testDebugUnitTest` (when Android SDK is available)
+   - `./gradlew testLocalDebugUnitTest` (when Android SDK is available)
 5. Never commit secrets, `.env` files, or production keystores.

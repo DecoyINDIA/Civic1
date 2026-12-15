@@ -37,7 +37,10 @@ pub enum Visibility {
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum DomainError {
     #[error("illegal status transition from {from:?} to {to:?}")]
-    IllegalTransition { from: GrievanceStatus, to: GrievanceStatus },
+    IllegalTransition {
+        from: GrievanceStatus,
+        to: GrievanceStatus,
+    },
     #[error("official acknowledgement requires a verified official reference number")]
     MissingOfficialReference,
     #[error("unauthorized access to private grievance")]
@@ -50,7 +53,9 @@ pub fn validate_transition(
     official_reference: Option<&str>,
 ) -> Result<(), DomainError> {
     if to == GrievanceStatus::OfficiallyAcknowledged
-        && official_reference.map(|s| s.trim().is_empty()).unwrap_or(true)
+        && official_reference
+            .map(|s| s.trim().is_empty())
+            .unwrap_or(true)
     {
         return Err(DomainError::MissingOfficialReference);
     }
@@ -116,9 +121,7 @@ pub fn validate_transition(
                 | GrievanceStatus::Rejected
         ) | (
             GrievanceStatus::AdditionalInformationRequested,
-            GrievanceStatus::InProgress
-                | GrievanceStatus::UnderReview
-                | GrievanceStatus::Closed
+            GrievanceStatus::InProgress | GrievanceStatus::UnderReview | GrievanceStatus::Closed
         ) | (
             GrievanceStatus::ResolutionReported,
             GrievanceStatus::CitizenVerificationPending
@@ -287,7 +290,8 @@ pub fn redact_pii(text: &str) -> (String, Vec<String>) {
                 j += 1;
             }
             let token: String = chars[i..j].iter().collect();
-            let trimmed = token.trim_matches(|c: char| c == ',' || c == '.' || c == ';' || c == ')');
+            let trimmed =
+                token.trim_matches(|c: char| c == ',' || c == '.' || c == ';' || c == ')');
             if let Some(at_pos) = trimmed.find('@') {
                 if at_pos > 0 && trimmed[at_pos + 1..].contains('.') {
                     if !indicators.iter().any(|x| x == "email_address") {
@@ -304,10 +308,17 @@ pub fn redact_pii(text: &str) -> (String, Vec<String>) {
         }
 
         // Check 12-digit Aadhaar-like or 10-digit Indian mobile numbers
-        if chars[i].is_ascii_digit() || (chars[i] == '+' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit()) {
+        if chars[i].is_ascii_digit()
+            || (chars[i] == '+' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit())
+        {
             let mut j = i;
             let mut digits = String::new();
-            while j < chars.len() && (chars[j].is_ascii_digit() || chars[j] == '+' || chars[j] == '-' || chars[j] == ' ') {
+            while j < chars.len()
+                && (chars[j].is_ascii_digit()
+                    || chars[j] == '+'
+                    || chars[j] == '-'
+                    || chars[j] == ' ')
+            {
                 if chars[j].is_ascii_digit() {
                     digits.push(chars[j]);
                 }
@@ -317,7 +328,10 @@ pub fn redact_pii(text: &str) -> (String, Vec<String>) {
                 }
                 j += 1;
             }
-            let normalized = digits.strip_prefix("91").filter(|d| d.len() == 10).unwrap_or(&digits);
+            let normalized = digits
+                .strip_prefix("91")
+                .filter(|d| d.len() == 10)
+                .unwrap_or(&digits);
             if normalized.len() == 10 && normalized.starts_with(['6', '7', '8', '9']) {
                 if !indicators.iter().any(|x| x == "phone_number") {
                     indicators.push("phone_number".to_string());
@@ -602,7 +616,9 @@ pub fn resolve_jurisdiction(
                     ],
                     jurisdiction_confidence: if pwd_kw { 0.90 } else { 0.78 },
                     in_pilot_coverage: true,
-                    uncertainty_disclosure: "Matched Odisha Works Department (PWD) major arterial road in Bhubaneswar.".to_string(),
+                    uncertainty_disclosure:
+                        "Matched Odisha Works Department (PWD) major arterial road in Bhubaneswar."
+                            .to_string(),
                     requires_clarification: false,
                 };
             }
@@ -642,8 +658,8 @@ pub fn resolve_jurisdiction(
             ],
             jurisdiction_confidence: 0.95,
             in_pilot_coverage: in_bmc,
-            uncertainty_disclosure: "Central Odisha electricity distribution license area (TPCODL)."
-                .to_string(),
+            uncertainty_disclosure:
+                "Central Odisha electricity distribution license area (TPCODL).".to_string(),
             requires_clarification: false,
         };
     }
@@ -725,7 +741,8 @@ pub fn resolve_jurisdiction(
             candidate_authority_ids: vec!["IN-OD-JANASUNANI".to_string()],
             jurisdiction_confidence: 0.72,
             in_pilot_coverage: false,
-            uncertainty_disclosure: "Outside BMC limits; routed via Odisha Jana Sunani.".to_string(),
+            uncertainty_disclosure: "Outside BMC limits; routed via Odisha Jana Sunani."
+                .to_string(),
             requires_clarification: false,
         };
     }
@@ -793,12 +810,10 @@ mod tests {
             None
         )
         .is_ok());
-        assert!(validate_transition(
-            GrievanceStatus::Assigned,
-            GrievanceStatus::InProgress,
-            None
-        )
-        .is_ok());
+        assert!(
+            validate_transition(GrievanceStatus::Assigned, GrievanceStatus::InProgress, None)
+                .is_ok()
+        );
         assert!(validate_transition(
             GrievanceStatus::InProgress,
             GrievanceStatus::AdditionalInformationRequested,
@@ -823,12 +838,9 @@ mod tests {
             None
         )
         .is_ok());
-        assert!(validate_transition(
-            GrievanceStatus::Resolved,
-            GrievanceStatus::Closed,
-            None
-        )
-        .is_ok());
+        assert!(
+            validate_transition(GrievanceStatus::Resolved, GrievanceStatus::Closed, None).is_ok()
+        );
         assert!(validate_transition(
             GrievanceStatus::Rejected,
             GrievanceStatus::EscalationRequested,

@@ -1,8 +1,8 @@
 use super::{
     status_to_str, str_to_status, str_to_visibility, visibility_to_str, AdminMetrics, AuditEvent,
     AuthoritySeed, CategorySeed, CommentRecord, EvidenceRecord, GrievanceRecord, ModerationCase,
-    NewEvidence, NewGrievance, NotificationRecord, OtpRecord, RateLimitStatus, RepoError,
-    Repository, StatusEventRecord, UserRecord,
+    NewEvidence, NewGrievance, NotificationRecord, OfficialEmailOutbox, OtpRecord, RateLimitStatus,
+    RepoError, Repository, StatusEventRecord, UserRecord,
 };
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, NaiveDate, Utc};
@@ -33,6 +33,7 @@ pub const REQUIRED_TABLES: &[&str] = &[
     "notification_deliveries",
     "audit_events",
     "auth_rate_limits",
+    "outbox_items",
 ];
 
 pub const REQUIRED_COLUMNS: &[(&str, &str)] = &[
@@ -210,6 +211,111 @@ impl PostgresRepository {
                 )));
             }
         }
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    async fn submission_transaction(
+        &self,
+        grievance_id: Uuid,
+        authority_id: &str,
+        adapter_name: &str,
+        capability_level: &str,
+        idempotency_key: &str,
+        submission_status: &str,
+        new_status: GrievanceStatus,
+        actor_id: Uuid,
+        outbox: Option<&OfficialEmailOutbox>,
+    ) -> Result<(), RepoError> {
+        let mut tx = self.pool.begin().await?;
+        let exists: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM submission_attempts WHERE idempotency_key = $1)",
+        )
+        .bind(idempotency_key)
+        .fetch_one(&mut *tx)
+        .await?;
+        if exists {
+            return Err(RepoError::DuplicateSubmission(idempotency_key.to_string()));
+        }
+
+        let prev: Option<String> =
+            sqlx::query_scalar("SELECT internal_status FROM grievances WHERE id = $1 FOR UPDATE")
+                .bind(grievance_id)
+                .fetch_optional(&mut *tx)
+                .await?;
+
+        sqlx::query(
+            r#"
+            INSERT INTO submission_attempts (
+                grievance_id, authority_id, adapter_name, capability_level,
+                idempotency_key, attempt_number, status, completed_at
+            )
+            VALUES ($1, $2, $3, $4, $5, 1, $6, NOW())
+            "#,
+        )
+        .bind(grievance_id)
+        .bind(authority_id)
+        .bind(adapter_name)
+        .bind(capability_level)
+        .bind(idempotency_key)
+        .bind(submission_status)
+        .execute(&mut *tx)
+        .await?;
+
+        let new_status_str = status_to_str(new_status);
+        sqlx::query(
+            "UPDATE grievances
+             SET internal_status = $2,
+                 citizen_confirmed_at = COALESCE(citizen_confirmed_at, NOW()),
+                 updated_at = NOW()
+             WHERE id = $1",
+        )
+        .bind(grievance_id)
+        .bind(&new_status_str)
+        .execute(&mut *tx)
+        .await?;
+
+        sqlx::query(
+            r#"
+            INSERT INTO status_events (
+                grievance_id, previous_status, new_status, status_scope, source, actor_id
+            )
+            VALUES ($1, $2, $3, 'internal', 'submission_adapter', $4)
+            "#,
+        )
+        .bind(grievance_id)
+        .bind(prev)
+        .bind(&new_status_str)
+        .bind(actor_id)
+        .execute(&mut *tx)
+        .await?;
+
+        if let Some(outbox) = outbox {
+            sqlx::query(
+                r#"
+                INSERT INTO outbox_items (
+                    grievance_id, authority_id, capability_level, channel,
+                    idempotency_key, recipient_email, payload, status
+                )
+                VALUES ($1, $2, 'B', 'official_email', $3, $4, $5, 'pending')
+                "#,
+            )
+            .bind(grievance_id)
+            .bind(authority_id)
+            .bind(idempotency_key)
+            .bind(&outbox.recipient_email)
+            .bind(&outbox.payload)
+            .execute(&mut *tx)
+            .await
+            .map_err(|e| match e {
+                sqlx::Error::Database(db) if db.is_unique_violation() => {
+                    RepoError::DuplicateSubmission(idempotency_key.to_string())
+                }
+                other => RepoError::Database(other),
+            })?;
+        }
+
+        tx.commit().await?;
         Ok(())
     }
 }
@@ -1084,71 +1190,58 @@ impl Repository for PostgresRepository {
         new_status: GrievanceStatus,
         actor_id: Uuid,
     ) -> Result<(), RepoError> {
-        let mut tx = self.pool.begin().await?;
-        let exists: bool = sqlx::query_scalar(
-            "SELECT EXISTS (SELECT 1 FROM submission_attempts WHERE idempotency_key = $1)",
+        self.submission_transaction(
+            grievance_id,
+            authority_id,
+            adapter_name,
+            capability_level,
+            idempotency_key,
+            submission_status,
+            new_status,
+            actor_id,
+            None,
         )
-        .bind(idempotency_key)
-        .fetch_one(&mut *tx)
-        .await?;
-        if exists {
-            return Err(RepoError::DuplicateSubmission(idempotency_key.to_string()));
-        }
+        .await
+    }
 
-        let prev: Option<String> =
-            sqlx::query_scalar("SELECT internal_status FROM grievances WHERE id = $1 FOR UPDATE")
-                .bind(grievance_id)
-                .fetch_optional(&mut *tx)
-                .await?;
-
-        sqlx::query(
-            r#"
-            INSERT INTO submission_attempts (
-                grievance_id, authority_id, adapter_name, capability_level,
-                idempotency_key, attempt_number, status, completed_at
-            )
-            VALUES ($1, $2, $3, $4, $5, 1, $6, NOW())
-            "#,
+    async fn record_submission_with_official_email(
+        &self,
+        grievance_id: Uuid,
+        authority_id: &str,
+        adapter_name: &str,
+        idempotency_key: &str,
+        submission_status: &str,
+        new_status: GrievanceStatus,
+        actor_id: Uuid,
+        outbox: OfficialEmailOutbox,
+    ) -> Result<(), RepoError> {
+        self.submission_transaction(
+            grievance_id,
+            authority_id,
+            adapter_name,
+            "B",
+            idempotency_key,
+            submission_status,
+            new_status,
+            actor_id,
+            Some(&outbox),
         )
-        .bind(grievance_id)
-        .bind(authority_id)
-        .bind(adapter_name)
-        .bind(capability_level)
-        .bind(idempotency_key)
-        .bind(submission_status)
-        .execute(&mut *tx)
-        .await?;
+        .await
+    }
 
-        let new_status_str = status_to_str(new_status);
-        sqlx::query(
-            "UPDATE grievances
-             SET internal_status = $2,
-                 citizen_confirmed_at = COALESCE(citizen_confirmed_at, NOW()),
-                 updated_at = NOW()
-             WHERE id = $1",
-        )
-        .bind(grievance_id)
-        .bind(&new_status_str)
-        .execute(&mut *tx)
-        .await?;
-
-        sqlx::query(
-            r#"
-            INSERT INTO status_events (
-                grievance_id, previous_status, new_status, status_scope, source, actor_id
-            )
-            VALUES ($1, $2, $3, 'internal', 'submission_adapter', $4)
-            "#,
+    async fn list_clean_evidence_hashes(
+        &self,
+        grievance_id: Uuid,
+    ) -> Result<Vec<String>, RepoError> {
+        let hashes: Vec<String> = sqlx::query_scalar(
+            "SELECT sha256_hash FROM evidence
+             WHERE grievance_id = $1 AND malware_scan_status = 'clean'
+             ORDER BY created_at ASC",
         )
         .bind(grievance_id)
-        .bind(prev)
-        .bind(&new_status_str)
-        .bind(actor_id)
-        .execute(&mut *tx)
+        .fetch_all(&self.pool)
         .await?;
-
-        tx.commit().await?;
-        Ok(())
+        Ok(hashes.into_iter().map(|h| h.trim().to_string()).collect())
     }
 
     async fn record_official_reference(

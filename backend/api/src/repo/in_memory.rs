@@ -1,7 +1,8 @@
 use super::{
     status_to_str, AdminMetrics, AuditEvent, AuthoritySeed, CategorySeed, CommentRecord,
     EvidenceRecord, GrievanceRecord, ModerationCase, NewEvidence, NewGrievance, NotificationRecord,
-    OtpRecord, RateLimitStatus, RepoError, Repository, StatusEventRecord, UserRecord,
+    OfficialEmailOutbox, OtpRecord, RateLimitStatus, RepoError, Repository, StatusEventRecord,
+    UserRecord,
 };
 use async_trait::async_trait;
 use chrono::{DateTime, Duration, Utc};
@@ -29,6 +30,16 @@ struct InMemoryRateLimit {
     locked_until: Option<DateTime<Utc>>,
 }
 
+/// A Level B official email queued by `record_submission_with_official_email`.
+#[derive(Debug, Clone)]
+pub struct QueuedOfficialEmail {
+    pub grievance_id: Uuid,
+    pub authority_id: String,
+    pub idempotency_key: String,
+    pub recipient_email: String,
+    pub payload: Value,
+}
+
 #[derive(Default)]
 struct InMemoryState {
     authorities: HashMap<String, AuthorityRecord>,
@@ -47,6 +58,8 @@ struct InMemoryState {
     comments: Vec<CommentRecord>,
     moderation_cases: Vec<ModerationCase>,
     evidence: Vec<(EvidenceRecord, String)>,
+    evidence_hashes: HashMap<String, String>,
+    official_email_outbox: Vec<QueuedOfficialEmail>,
     notifications: Vec<NotificationRecord>,
     audit_logs: Vec<AuditEvent>,
 }
@@ -60,6 +73,11 @@ impl InMemoryRepository {
         Self {
             state: RwLock::new(InMemoryState::default()),
         }
+    }
+
+    /// Level B official emails queued for the SMTP outbox worker (test inspection).
+    pub async fn queued_official_emails(&self) -> Vec<QueuedOfficialEmail> {
+        self.state.read().await.official_email_outbox.clone()
     }
 }
 
@@ -590,6 +608,56 @@ impl Repository for InMemoryRepository {
         Ok(())
     }
 
+    async fn record_submission_with_official_email(
+        &self,
+        grievance_id: Uuid,
+        authority_id: &str,
+        adapter_name: &str,
+        idempotency_key: &str,
+        submission_status: &str,
+        new_status: GrievanceStatus,
+        actor_id: Uuid,
+        outbox: OfficialEmailOutbox,
+    ) -> Result<(), RepoError> {
+        self.record_submission_and_transition(
+            grievance_id,
+            authority_id,
+            adapter_name,
+            "B",
+            idempotency_key,
+            submission_status,
+            new_status,
+            actor_id,
+        )
+        .await?;
+        self.state
+            .write()
+            .await
+            .official_email_outbox
+            .push(QueuedOfficialEmail {
+                grievance_id,
+                authority_id: authority_id.to_string(),
+                idempotency_key: idempotency_key.to_string(),
+                recipient_email: outbox.recipient_email,
+                payload: outbox.payload,
+            });
+        Ok(())
+    }
+
+    async fn list_clean_evidence_hashes(
+        &self,
+        grievance_id: Uuid,
+    ) -> Result<Vec<String>, RepoError> {
+        let st = self.state.read().await;
+        let gid = grievance_id.to_string();
+        Ok(st
+            .evidence
+            .iter()
+            .filter(|(rec, _)| rec.grievance_id == gid && rec.malware_scan_status == "clean")
+            .filter_map(|(rec, _)| st.evidence_hashes.get(&rec.id).cloned())
+            .collect())
+    }
+
     async fn record_official_reference(
         &self,
         grievance_id: Uuid,
@@ -740,6 +808,8 @@ impl Repository for InMemoryRepository {
             malware_scan_status: input.malware_scan_status,
             created_at: Utc::now().to_rfc3339(),
         };
+        st.evidence_hashes
+            .insert(rec.id.clone(), input.sha256_hash.clone());
         st.evidence.push((rec.clone(), input.private_object_key));
         Ok(rec)
     }

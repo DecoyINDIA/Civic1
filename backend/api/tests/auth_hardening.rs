@@ -564,6 +564,8 @@ async fn sms_http_provider_and_prod_env_fail_closed() {
             ("CIVIC1_ENV", Some("production")),
             ("CIVIC1_SMS_DLT_SENDER_ID", None),
             ("CIVIC1_SMS_API_KEY", None),
+            ("SMTP_HOST", None),
+            ("SMTP_FROM_ADDRESS", None),
             ("JWT_KEYS", None),
         ])
         .await;

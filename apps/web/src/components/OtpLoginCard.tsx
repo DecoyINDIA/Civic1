@@ -13,7 +13,7 @@ interface OtpLoginCardProps {
 export function OtpLoginCard({ onSuccess, heading }: OtpLoginCardProps) {
   const { prefs } = useLocalePrefs();
   const [identifier, setIdentifier] = useState("");
-  const [channel, setChannel] = useState<"phone_otp" | "email_otp">("phone_otp");
+  const [channel, setChannel] = useState<"phone_otp" | "email_otp">("email_otp");
   const [displayName, setDisplayName] = useState("");
   const [otpCode, setOtpCode] = useState("");
   const [step, setStep] = useState<"request" | "verify">("request");
@@ -115,8 +115,8 @@ export function OtpLoginCard({ onSuccess, heading }: OtpLoginCardProps) {
                 value={channel}
                 onChange={(e) => setChannel(e.target.value as "phone_otp" | "email_otp")}
               >
-                <option value="phone_otp">Phone OTP</option>
                 <option value="email_otp">Email OTP</option>
+                <option value="phone_otp">Phone OTP (SMS)</option>
               </select>
             </div>
             <div className="field">

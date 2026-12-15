@@ -72,6 +72,56 @@ fn db_err(e: sqlx::Error) -> OutboxError {
     OutboxError::Database(e.to_string())
 }
 
+/// Mirrors a terminal outbox outcome onto the grievance lifecycle inside the same
+/// transaction: the submission attempt row gets its final status, and a grievance
+/// still in `submission_attempted` moves to `target_status` with a status event.
+async fn sync_grievance_outcome(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    grievance_id: Uuid,
+    idempotency_key: &str,
+    attempt_status: &str,
+    target_status: &str,
+    error_detail: Option<&str>,
+) -> Result<(), OutboxError> {
+    sqlx::query(
+        "UPDATE submission_attempts
+         SET status = $2, error_detail = $3, completed_at = NOW()
+         WHERE idempotency_key = $1",
+    )
+    .bind(idempotency_key)
+    .bind(attempt_status)
+    .bind(error_detail)
+    .execute(&mut **tx)
+    .await
+    .map_err(db_err)?;
+
+    let moved = sqlx::query(
+        "UPDATE grievances
+         SET internal_status = $2, updated_at = NOW()
+         WHERE id = $1 AND internal_status = 'submission_attempted'",
+    )
+    .bind(grievance_id)
+    .bind(target_status)
+    .execute(&mut **tx)
+    .await
+    .map_err(db_err)?;
+
+    if moved.rows_affected() > 0 {
+        sqlx::query(
+            "INSERT INTO status_events (
+                grievance_id, previous_status, new_status, status_scope, source
+             )
+             VALUES ($1, 'submission_attempted', $2, 'internal', 'outbox_worker')",
+        )
+        .bind(grievance_id)
+        .bind(target_status)
+        .execute(&mut **tx)
+        .await
+        .map_err(db_err)?;
+    }
+    Ok(())
+}
+
 #[async_trait]
 impl OutboxStore for PostgresOutboxStore {
     async fn enqueue(&self, item: NewOutboxItem) -> Result<OutboxItem, OutboxError> {
@@ -163,7 +213,8 @@ impl OutboxStore for PostgresOutboxStore {
         id: Uuid,
         delivered_at: DateTime<Utc>,
     ) -> Result<(), OutboxError> {
-        let result = sqlx::query(
+        let mut tx = self.pool.begin().await.map_err(db_err)?;
+        let row = sqlx::query(
             r#"
             UPDATE outbox_items
             SET status = $2,
@@ -172,18 +223,29 @@ impl OutboxStore for PostgresOutboxStore {
                 error_detail = NULL,
                 updated_at = $3
             WHERE id = $1
+            RETURNING grievance_id, idempotency_key
             "#,
         )
         .bind(id)
         .bind(OutboxStatus::Delivered.as_str())
         .bind(delivered_at)
-        .execute(&self.pool)
+        .fetch_optional(&mut *tx)
         .await
-        .map_err(db_err)?;
+        .map_err(db_err)?
+        .ok_or(OutboxError::NotFound(id))?;
 
-        if result.rows_affected() == 0 {
-            return Err(OutboxError::NotFound(id));
-        }
+        let grievance_id: Uuid = row.try_get("grievance_id").map_err(db_err)?;
+        let idempotency_key: String = row.try_get("idempotency_key").map_err(db_err)?;
+        sync_grievance_outcome(
+            &mut tx,
+            grievance_id,
+            &idempotency_key,
+            "delivered_unacknowledged",
+            "delivered_but_unacknowledged",
+            None,
+        )
+        .await?;
+        tx.commit().await.map_err(db_err)?;
         Ok(())
     }
 
@@ -260,7 +322,8 @@ impl OutboxStore for PostgresOutboxStore {
         error_detail: String,
         attempted_at: DateTime<Utc>,
     ) -> Result<(), OutboxError> {
-        let result = sqlx::query(
+        let mut tx = self.pool.begin().await.map_err(db_err)?;
+        let row = sqlx::query(
             r#"
             UPDATE outbox_items
             SET status = $2,
@@ -269,20 +332,31 @@ impl OutboxStore for PostgresOutboxStore {
                 error_detail = $5,
                 updated_at = $4
             WHERE id = $1
+            RETURNING grievance_id, idempotency_key
             "#,
         )
         .bind(id)
         .bind(OutboxStatus::DeadLetter.as_str())
         .bind(retry_count as i32)
         .bind(attempted_at)
-        .bind(error_detail)
-        .execute(&self.pool)
+        .bind(&error_detail)
+        .fetch_optional(&mut *tx)
         .await
-        .map_err(db_err)?;
+        .map_err(db_err)?
+        .ok_or(OutboxError::NotFound(id))?;
 
-        if result.rows_affected() == 0 {
-            return Err(OutboxError::NotFound(id));
-        }
+        let grievance_id: Uuid = row.try_get("grievance_id").map_err(db_err)?;
+        let idempotency_key: String = row.try_get("idempotency_key").map_err(db_err)?;
+        sync_grievance_outcome(
+            &mut tx,
+            grievance_id,
+            &idempotency_key,
+            "failed",
+            "submission_failed",
+            Some(&error_detail),
+        )
+        .await?;
+        tx.commit().await.map_err(db_err)?;
         Ok(())
     }
 

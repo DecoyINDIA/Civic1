@@ -7,7 +7,9 @@ use civic1_domain::{
     approx_public_coord, classify_grievance, resolve_jurisdiction, validate_transition,
     GrievanceStatus, Visibility,
 };
-use civic1_integrations::{prepare_and_submit, AdapterError, CapabilityLevel};
+use civic1_integrations::{
+    build_official_email_payload, prepare_and_submit, AdapterError, CapabilityLevel, PacketInput,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::HashSet;
@@ -16,7 +18,7 @@ use uuid::Uuid;
 use crate::{
     auth::{extract_auth, is_admin_role},
     error::{api_error, repo_err_to_api, ApiResult},
-    repo::NewGrievance,
+    repo::{NewGrievance, OfficialEmailOutbox},
     state::AppState,
 };
 
@@ -236,7 +238,7 @@ pub async fn confirm_submit(
         })?;
 
     let mut seen = HashSet::new();
-    let res = prepare_and_submit(&auth, &idem, true, &mut seen).map_err(|e| match e {
+    let mut res = prepare_and_submit(&auth, &idem, true, &mut seen).map_err(|e| match e {
         AdapterError::CitizenConfirmationRequired => api_error(
             StatusCode::FORBIDDEN,
             "confirmation_required",
@@ -249,26 +251,86 @@ pub async fn confirm_submit(
         ),
     })?;
 
-    let new_status = if res.submission_status == "delivered_unacknowledged" {
-        GrievanceStatus::DeliveredButUnacknowledged
-    } else {
-        GrievanceStatus::SubmissionAttempted
-    };
-
-    state
-        .repo
-        .record_submission_and_transition(
-            gid,
-            &g.assigned_authority_id,
-            &res.adapter_name,
-            capability_str(res.capability_level),
-            &idem,
-            &res.submission_status,
-            new_status,
-            uid,
+    if res.capability_level == CapabilityLevel::B {
+        // Level B: nothing has been emailed yet. Queue the official email in the
+        // transactional outbox; the SMTP worker moves the grievance to
+        // `delivered_but_unacknowledged` only after the email is actually sent.
+        let evidence_hashes = state
+            .repo
+            .list_clean_evidence_hashes(gid)
+            .await
+            .map_err(repo_err_to_api)?;
+        let payload = build_official_email_payload(
+            &auth,
+            &PacketInput {
+                civic1_code: g.civic1_code.clone(),
+                title: g.title.clone(),
+                structured_description: g.original_description.clone(),
+                category_id: g.category_id.clone(),
+                location_summary: format!(
+                    "Lat {:.5}, Lon {:.5} (citizen-reported pin)",
+                    g.latitude, g.longitude
+                ),
+                evidence_hashes,
+                idempotency_key: idem.clone(),
+                citizen_confirmed: true,
+            },
         )
-        .await
-        .map_err(repo_err_to_api)?;
+        .map_err(|e| {
+            api_error(
+                StatusCode::INTERNAL_SERVER_ERROR,
+                "packet_build_failed",
+                &e.to_string(),
+            )
+        })?;
+        res.submission_status = "queued".to_string();
+        res.next_steps = vec![
+            format!(
+                "Civic1 will send this grievance to {} from its email outbox. Its status changes to 'delivered_but_unacknowledged' once the email has been sent.",
+                payload.to_email
+            ),
+            "Record the official grievance ID when the authority issues one.".to_string(),
+        ];
+        let outbox = OfficialEmailOutbox {
+            recipient_email: payload.to_email.clone(),
+            payload: serde_json::to_value(&payload).map_err(|e| {
+                api_error(
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "packet_build_failed",
+                    &e.to_string(),
+                )
+            })?,
+        };
+        state
+            .repo
+            .record_submission_with_official_email(
+                gid,
+                &g.assigned_authority_id,
+                &res.adapter_name,
+                &idem,
+                &res.submission_status,
+                GrievanceStatus::SubmissionAttempted,
+                uid,
+                outbox,
+            )
+            .await
+            .map_err(repo_err_to_api)?;
+    } else {
+        state
+            .repo
+            .record_submission_and_transition(
+                gid,
+                &g.assigned_authority_id,
+                &res.adapter_name,
+                capability_str(res.capability_level),
+                &idem,
+                &res.submission_status,
+                GrievanceStatus::SubmissionAttempted,
+                uid,
+            )
+            .await
+            .map_err(repo_err_to_api)?;
+    }
 
     state
         .repo

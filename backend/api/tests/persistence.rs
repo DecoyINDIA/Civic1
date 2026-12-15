@@ -376,6 +376,11 @@ async fn postgres_repository_migrations_parity_and_http_e2e() {
 
     // Also verify full HTTP router against AppState::from_env()
     std::env::set_var("CIVIC1_ENV", "test");
+    if std::env::var("EVIDENCE_LOCAL_DIR").is_err() && std::env::var("S3_ENDPOINT").is_err() {
+        let evidence_dir =
+            std::env::temp_dir().join(format!("civic1_pg_e2e_evidence_{}", Uuid::new_v4()));
+        std::env::set_var("EVIDENCE_LOCAL_DIR", &evidence_dir);
+    }
     let state = AppState::from_env().await.expect("AppState::from_env");
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
@@ -384,7 +389,7 @@ async fn postgres_repository_migrations_parity_and_http_e2e() {
         axum::serve(listener, app).await.unwrap();
     });
 
-    let ident = format!("97{}", &Uuid::new_v4().simple().to_string()[..8]);
+    let ident = format!("97{:08}", Uuid::new_v4().as_u128() % 100_000_000);
     let (st, otp_resp) = http_req(
         addr,
         "POST",

@@ -21,7 +21,7 @@ import {
 
 export default function AdminDashboardPage() {
   const [apiUrl, setApiUrl] = useState(
-    process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000",
+    process.env.NEXT_PUBLIC_API_URL || "/api",
   );
   const [token, setToken] = useState("");
   const [currentRole, setCurrentRole] = useState<string | null>(null);
@@ -192,7 +192,8 @@ export default function AdminDashboardPage() {
               <label htmlFor="adminApiUrl">API Base URL</label>
               <input
                 id="adminApiUrl"
-                type="url"
+                type="text"
+                inputMode="url"
                 value={apiUrl}
                 onChange={(e) => setApiUrl(e.target.value)}
               />

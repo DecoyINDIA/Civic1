@@ -14,4 +14,4 @@ jobs:
         run: just android
       - name: Build Debug APK & Run Lint
         working-directory: apps/android
-        run: ./gradlew assembleDebug lintDebug --console=plain
+        run: ./gradlew assembleLocalDebug lintLocalDebug --console=plain

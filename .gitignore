@@ -39,3 +39,6 @@ secrets/
 local.properties
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright run artifacts
+tests/web/test-results/

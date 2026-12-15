@@ -316,6 +316,7 @@ test.describe("Civic1 Citizen Web — API integration, Offline IndexedDB & E2E",
     await assertNoSeriousOrCriticalAxe(page, "Home API view");
 
     await page.goto(`${WEB_BASE}/profile`, { waitUntil: "networkidle" });
+    await page.locator("#otpChannel").selectOption("phone_otp");
     await page.locator("#otpIdentifier").fill("+919876543210");
     await page.getByRole("button", { name: "Send OTP" }).click();
     await expect(page.getByTestId("dev-otp-code")).toHaveText("123456");
@@ -430,6 +431,7 @@ test.describe("Civic1 Citizen Web — API integration, Offline IndexedDB & E2E",
     await expect(page.getByText("Offline water leak report")).toBeVisible();
 
     // Sign in via OTP on My Reports and sync the IndexedDB draft to API
+    await page.locator("#otpChannel").selectOption("phone_otp");
     await page.locator("#otpIdentifier").fill("+919876543210");
     await page.getByRole("button", { name: "Send OTP" }).click();
     await page.locator("#otpCode").fill("123456");

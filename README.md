@@ -9,28 +9,33 @@ Civic1 is an independent, politically neutral, B2C-first citizen grievance and c
 ## Current Scope & Release Classification
 - **Initial Pilot Geography:** Bhubaneswar, Odisha (Municipal wards, NH-16 corridor, WATCO water, TPCODL electricity, BDA planning, Odisha Jana Sunani & CPGRAMS assisted workflows).
 - **Platform Architecture:**
-  - `apps/android/`: Native Android (Kotlin, Jetpack Compose, Material 3, Room, WorkManager; Hilt and CameraX planned for Wave 4 / WP-D3).
-  - `apps/web/`: Responsive Citizen Web Application (TypeScript/Next.js + standalone offline-verifiable client).
+  - `apps/android/`: Native Android (Kotlin, Jetpack Compose, Material 3, Room, WorkManager, Hilt, CameraX; `local`/`staging`/`prod` flavors).
+  - `apps/web/`: Responsive Citizen Web Application (TypeScript/Next.js, IndexedDB offline queue).
   - `apps/admin/`: Secure RBAC Administrative & Moderation Console.
-  - `backend/`: Canonical Rust/Axum/SQLx/PostGIS modular monolith + zero-dependency Python 3 reference runtime (`backend/runtime_py/`) for deterministic local verification.
+  - `backend/`: Canonical Rust/Axum/SQLx/PostGIS modular monolith (`api`, `domain`, `integrations`, `workers` incl. the `civic1-outbox-worker` binary). The Python reference oracle lives in `tools/reference_py/` (tests only).
   - `datasets/`: Version-controlled Authority Registry, Bhubaneswar Geospatial Jurisdictions, and Grievance Categories.
   - `packages/`: Canonical OpenAPI 3.1 contracts (`contracts/openapi.yaml`), WCAG 2.2 AA design tokens (`design-tokens/tokens.json`), and English/Hindi/Odia localization bundles (`localization/`).
 
 ## Quick Verification (Local Suites)
 ```bash
-# Python reference runtime & security/e2e suite (31 tests)
-uv run --with-requirements requirements.txt pytest tests -v --tb=short
+# Everything (Rust, Python oracle, web, admin, i18n, Android)
+just verify
 
-# Rust workspace tests & clippy
+# Rust workspace (57 tests; set DATABASE_URL to also run the live PostGIS tests)
 cargo test --workspace --manifest-path backend/Cargo.toml
 cargo clippy --workspace --all-targets --manifest-path backend/Cargo.toml -- -D warnings
 
-# Web & Admin accessibility/i18n + Next.js checks
+# Python reference oracle (45 tests)
+uv run --frozen pytest
+
+# Web & Admin asset/i18n checks, then Playwright + axe
 node tests/web/test_web_assets.mjs
 
-# Android JVM unit tests (Windows)
-apps/android/gradlew.bat -p apps/android test --console=plain
+# Android JVM unit tests
+apps/android/gradlew -p apps/android testLocalDebugUnitTest
 ```
+
+Deployment (staging compose stack, images, required secrets): see [`infra/README.md`](infra/README.md) and [`docs/DEPLOYMENT_GUIDE.md`](docs/DEPLOYMENT_GUIDE.md).
 
 ## Key Documentation
 - [`docs/MASTER_DEVELOPMENT_MANDATE.md`](docs/MASTER_DEVELOPMENT_MANDATE.md) — Canonical product & engineering mandate

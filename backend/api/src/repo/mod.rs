@@ -11,7 +11,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 use uuid::Uuid;
 
-pub use in_memory::InMemoryRepository;
+pub use in_memory::{InMemoryRepository, QueuedOfficialEmail};
 pub use postgres::PostgresRepository;
 
 #[derive(Debug, Error)]
@@ -156,6 +156,16 @@ pub struct EvidenceRecord {
     pub exif_stripped: bool,
     pub malware_scan_status: String,
     pub created_at: String,
+}
+
+/// A Level B official-email delivery request written to `outbox_items` in the same
+/// transaction as the submission attempt (transactional outbox). The SMTP worker
+/// (`civic1-outbox-worker`) delivers it and only then moves the grievance to
+/// `delivered_but_unacknowledged`.
+#[derive(Debug, Clone)]
+pub struct OfficialEmailOutbox {
+    pub recipient_email: String,
+    pub payload: Value,
 }
 
 #[derive(Debug, Clone)]
@@ -368,6 +378,27 @@ pub trait Repository: Send + Sync {
         new_status: GrievanceStatus,
         actor_id: Uuid,
     ) -> Result<(), RepoError>;
+
+    /// Records the submission attempt, transitions the grievance, and enqueues a Level B
+    /// official-email outbox item atomically.
+    #[allow(clippy::too_many_arguments)]
+    async fn record_submission_with_official_email(
+        &self,
+        grievance_id: Uuid,
+        authority_id: &str,
+        adapter_name: &str,
+        idempotency_key: &str,
+        submission_status: &str,
+        new_status: GrievanceStatus,
+        actor_id: Uuid,
+        outbox: OfficialEmailOutbox,
+    ) -> Result<(), RepoError>;
+
+    /// SHA-256 hashes of malware-clean evidence attached to a grievance (oldest first).
+    async fn list_clean_evidence_hashes(
+        &self,
+        grievance_id: Uuid,
+    ) -> Result<Vec<String>, RepoError>;
 
     async fn record_official_reference(
         &self,
