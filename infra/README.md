@@ -10,11 +10,13 @@ This directory contains the cloud-agnostic Infrastructure as Code (IaC) and cont
 ## Components
 
 1. **`civic1-api`** (`infra/docker/Dockerfile.api`): Rust Axum API server listening on port `8080`, healthcheck at `GET /v1/health`.
-2. **`civic1-outbox-worker`** (`infra/docker/Dockerfile.worker`): Transactional outbox worker crate (`civic1-workers`). *(Note: binary entrypoint is pending WP-C4.)*
-3. **`postgres`** (`postgis/postgis:16-3.4`): Primary relational & geospatial store with `backend/migrations` mounted for initialization.
-4. **`minio`** (`minio/minio:latest`): S3-compatible object store with separate private-evidence and public-redacted buckets.
-5. **`clamav`** (`clamav/clamav:stable`): Internal malware-scanning daemon (port `3310`) for uploaded evidence.
-6. **Secrets**: Injected strictly at runtime via environment variables or the target cloud secret manager. **Zero secrets are committed to git.**
+2. **`civic1-outbox-worker`** (`infra/docker/Dockerfile.worker`): `civic1-outbox-worker` binary. Drains Level B official-email `outbox_items` over SMTP (`SMTP_HOST`, `SMTP_FROM_ADDRESS` required outside dev/test) and moves grievances to `delivered_but_unacknowledged` / `submission_failed`.
+3. **`postgres`** (`postgis/postgis:16-3.4`): Primary relational & geospatial store. Migrations are applied by `civic1-api` at startup (do **not** mount them into `docker-entrypoint-initdb.d`).
+4. **`objectstore`** (`rustfs/rustfs:latest`) + **`objectstore-init`** (`amazon/aws-cli`): S3-compatible evidence store and bucket bootstrap. MinIO community images are no longer published on Docker Hub; use a managed S3-compatible service in production. `infra/observability` still scrapes MinIO-style metrics and must be retargeted to the chosen store.
+5. **`web`** / **`admin`** (`infra/docker/Dockerfile.web`, `Dockerfile.admin`): Next.js citizen app (port `3000`) and admin console (port `3001`); both call the API same-origin via Next.js `/api/v1/*` rewrites to `CIVIC1_API_INTERNAL_URL` (baked at build time), so the API needs no CORS.
+6. **`caddy`** (profile `edge`): TLS edge using `infra/hosting/Caddyfile`; needs public DNS for the four domains and `ACME_EMAIL`.
+7. **`clamav`** (`clamav/clamav:stable`): Internal malware-scanning daemon (port `3310`) for uploaded evidence.
+8. **Secrets**: Injected strictly at runtime via environment variables or the target cloud secret manager. **Zero secrets are committed to git.**
 
 ## Local Validation Commands
 

@@ -32,6 +32,33 @@ fn default_channel() -> String {
     "phone_otp".to_string()
 }
 
+/// Canonical form used for hashing/lookup and delivery: emails are trimmed and
+/// lower-cased; phone numbers drop spaces, hyphens and parentheses.
+pub fn normalize_identifier(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.contains('@') {
+        trimmed.to_ascii_lowercase()
+    } else {
+        trimmed
+            .chars()
+            .filter(|c| !matches!(c, ' ' | '-' | '(' | ')'))
+            .collect()
+    }
+}
+
+fn is_valid_phone(id: &str) -> bool {
+    let digits = id.strip_prefix('+').unwrap_or(id);
+    (10..=15).contains(&digits.len()) && digits.chars().all(|c| c.is_ascii_digit())
+}
+
+fn is_valid_email(id: &str) -> bool {
+    id.len() <= 254
+        && !id.chars().any(|c| c.is_whitespace() || c.is_control())
+        && matches!(id.split_once('@'), Some((local, domain))
+            if !local.is_empty() && domain.contains('.') && !domain.contains('@')
+                && !domain.starts_with('.') && !domain.ends_with('.'))
+}
+
 fn generate_refresh_token() -> String {
     format!(
         "civic1_rt_{}{}",
@@ -58,9 +85,35 @@ pub async fn otp_request(
             "Identifier must not be empty.",
         ));
     }
+    let identifier = normalize_identifier(&body.identifier);
+    match body.channel.as_str() {
+        "phone_otp" if is_valid_phone(&identifier) => {}
+        "phone_otp" => {
+            return Err(api_error(
+                StatusCode::BAD_REQUEST,
+                "invalid_identifier",
+                "Enter a valid mobile number (10 digits, optionally with country code).",
+            ))
+        }
+        "email_otp" if is_valid_email(&identifier) => {}
+        "email_otp" => {
+            return Err(api_error(
+                StatusCode::BAD_REQUEST,
+                "invalid_identifier",
+                "Enter a valid email address.",
+            ))
+        }
+        _ => {
+            return Err(api_error(
+                StatusCode::BAD_REQUEST,
+                "unsupported_channel",
+                "Supported sign-in channels are phone_otp and email_otp.",
+            ))
+        }
+    }
 
     let now = Utc::now();
-    let id_hash = hash_identifier(&body.identifier);
+    let id_hash = hash_identifier(&identifier);
 
     let verify_lock = state
         .repo
@@ -113,18 +166,25 @@ pub async fn otp_request(
 
     state
         .otp_provider
-        .send_otp(&body.identifier, &body.channel, &code, OTP_TTL_SECONDS)
+        .send_otp(&identifier, &body.channel, &code, OTP_TTL_SECONDS)
         .await
         .map_err(|err| {
+            // Log the provider detail server-side; never echo gateway/config details to clients.
+            eprintln!("[otp] delivery failed channel={}: {err}", body.channel);
+            let message = if body.channel == "phone_otp" {
+                "We could not send an SMS code right now. Please try again later or sign in with email."
+            } else {
+                "We could not send the email code right now. Please try again later."
+            };
             api_error(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "otp_delivery_unavailable",
-                &format!("Unable to deliver OTP: {err}"),
+                message,
             )
         })?;
 
     let mut payload = json!({
-        "identifier": body.identifier,
+        "identifier": identifier,
         "channel": body.channel,
         "expires_in_seconds": OTP_TTL_SECONDS
     });
@@ -149,7 +209,7 @@ pub async fn otp_verify(
     Json(body): Json<OtpVerifyBody>,
 ) -> ApiResult<Json<Value>> {
     let now = Utc::now();
-    let id_hash = hash_identifier(&body.identifier);
+    let id_hash = hash_identifier(&normalize_identifier(&body.identifier));
 
     let verify_lock = state
         .repo

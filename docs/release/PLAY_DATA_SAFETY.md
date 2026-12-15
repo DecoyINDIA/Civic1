@@ -32,7 +32,7 @@ From `apps/android/app/src/main/AndroidManifest.xml`:
 | `ACCESS_COARSE_LOCATION` | Yes | `AndroidLocationProvider` (`LocationProvider.kt`) |
 | `CAMERA` | Yes | CameraX `CameraCaptureCard` (`CameraCaptureCard.kt`) |
 | `POST_NOTIFICATIONS` | Yes | Grievance status notifications |
-| `RECORD_AUDIO` | **Declared, not currently wired** | Present in `AndroidManifest.xml` line 8; no `MediaRecorder`/audio capture in `apps/android/app/src/main/java`. Remove before Play submission unless voice reporting is enabled and disclosed. |
+| `RECORD_AUDIO` | **Removed (WP-G1, 2026-12-15)** | Was declared but never used (no `MediaRecorder`/audio capture). Removed from `AndroidManifest.xml`; re-add only together with a disclosed voice-reporting feature. |
 
 ---
 
@@ -69,6 +69,6 @@ From `apps/android/app/src/main/AndroidManifest.xml`:
 
 ## 4. Pre-Submission Checklist (Human Gate)
 
-1. Confirm `RECORD_AUDIO` disposition in `AndroidManifest.xml` before generating the Play submission AAB.
+1. `RECORD_AUDIO` was removed in WP-G1; confirm no new permissions were added before generating the Play submission AAB.
 2. Host final Counsel-approved Privacy Policy URL at `https://civic1.in/privacy` (linked in Play Console Store Listing & Data Safety form).
 3. Complete Play Console Data Safety questionnaire using Section 1 & Section 3 above (`PENDING_PLAY_CONSOLE_AND_KEYSTORE`).

@@ -8,12 +8,59 @@ async fn main() {
         eprintln!("Fatal startup error: {err}");
         std::process::exit(1);
     });
+    let addr = bind_addr().unwrap_or_else(|err| {
+        eprintln!("Fatal startup error: {err}");
+        std::process::exit(1);
+    });
     let app = build_router(state);
-    let addr = SocketAddr::from(([0, 0, 0, 0], 8080));
     let listener = tokio::net::TcpListener::bind(addr)
         .await
-        .expect("bind failed");
-    axum::serve(listener, app).await.expect("server error");
+        .unwrap_or_else(|err| {
+            eprintln!("Fatal startup error: cannot bind {addr}: {err}");
+            std::process::exit(1);
+        });
+    eprintln!("civic1-api listening on {addr}");
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+        .expect("server error");
+}
+
+/// `APP_BIND_ADDR` (e.g. `0.0.0.0:8080`) wins; otherwise `PORT` (set by most PaaS hosts)
+/// on all interfaces; otherwise `0.0.0.0:8080`.
+fn bind_addr() -> Result<SocketAddr, String> {
+    if let Some(raw) = std::env::var("APP_BIND_ADDR")
+        .ok()
+        .filter(|s| !s.trim().is_empty())
+    {
+        return raw
+            .trim()
+            .parse()
+            .map_err(|_| format!("APP_BIND_ADDR is not a valid socket address: '{raw}'"));
+    }
+    let port = match std::env::var("PORT").ok().filter(|s| !s.trim().is_empty()) {
+        Some(raw) => raw
+            .trim()
+            .parse::<u16>()
+            .map_err(|_| format!("PORT is not a valid port number: '{raw}'"))?,
+        None => 8080,
+    };
+    Ok(SocketAddr::from(([0, 0, 0, 0], port)))
+}
+
+async fn shutdown_signal() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        if let Ok(mut term) = signal(SignalKind::terminate()) {
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = term.recv() => {}
+            }
+            return;
+        }
+    }
+    let _ = tokio::signal::ctrl_c().await;
 }
 
 #[cfg(test)]

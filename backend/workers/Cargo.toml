@@ -3,6 +3,10 @@ name = "civic1-workers"
 version.workspace = true
 edition.workspace = true
 
+[[bin]]
+name = "civic1-outbox-worker"
+path = "src/bin/civic1-outbox-worker.rs"
+
 [dependencies]
 async-trait = "0.1"
 chrono = { version = "0.4", features = ["serde"] }
@@ -15,4 +19,5 @@ sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio",
 thiserror = "2.0"
 tokio = { version = "1.40", features = ["full"] }
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "ansi", "std"] }
 uuid = { version = "1.11", features = ["v4", "serde"] }

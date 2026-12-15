@@ -2,6 +2,24 @@
 
 All notable changes to Civic1 are documented in this file.
 
+## [0.2.0-pilot-rc1] - 2026-12-15
+### Fixed
+- Level B (official email) submissions no longer claim delivery at confirmation time. `confirm-submit` now enqueues the official-email packet in the transactional outbox (same DB transaction) and reports `queued`; the new `civic1-outbox-worker` binary marks the grievance `delivered_but_unacknowledged` or `submission_failed` (ADR-006, migration `0006`).
+- Admin console defaulted to `http://127.0.0.1:8000` and had no API proxy; it now uses the same-origin `/api/v1` rewrite like the citizen app.
+- Staging compose: removed the Postgres `initdb` migration mount that collided with the API's `sqlx` migrator, replaced unavailable MinIO images with RustFS + bucket bootstrap, renamed `JWT_SIGNING_KEY` to `JWT_KEYS`, and runs the outbox worker by default.
+- Docker build images bumped to Rust 1.92 (dependencies need >= 1.89) with `--locked`; the worker image now runs a real binary instead of a placeholder.
+- Android CI/justfile/Makefile used task names that no longer exist after build flavors; `gradlew` is now executable in git.
+- `persistence.rs` failed in CI without object-store configuration.
+
+### Added
+- Email OTP over SMTP with per-channel provider routing; phone OTP fails closed with a generic `503` until a DLT SMS transport is configured (ADR-007). Citizen web defaults to email sign-in.
+- Identifier normalization and validation for OTP request/verify (rejects malformed values, unknown channels and header injection).
+- `infra/docker/Dockerfile.web`, `infra/docker/Dockerfile.admin`, `.dockerignore`, Caddy `edge` profile in the staging compose file, `start` scripts for both Next.js apps.
+- Tests: `official_email_outbox.rs`, `email_otp.rs`, `outbox_postgres.rs`.
+
+### Security
+- `lettre` 0.11.26 (RUSTSEC-2026-0665..0669), `serde_json` 1.0.157, `postcss` override (`npm audit` 0 for web and admin), unused Android `RECORD_AUDIO` permission removed.
+
 ## [0.1.0-pilot-foundation] - 2026-11-28
 ### Added
 - Initialized canonical Civic1 monorepo structure on `main`.

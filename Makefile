@@ -33,4 +33,4 @@ i18n:
 	node tools/i18n/test_i18n.mjs
 
 android:
-	$(GRADLEW) -p apps/android testDebugUnitTest --console=plain
+	$(GRADLEW) -p apps/android testLocalDebugUnitTest --console=plain
